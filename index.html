@@ -124,16 +124,27 @@ function beriRating(kode, n){
 }
 function tipHtml(o){
   if (o.tip) return `<h2>Tip kamu</h2><div class="row"><span>Tip</span><b>${rp(o.tip)}</b></div><p class="muted">Terima kasih!</p>`;
-  return `<h2>Kasih tip (opsional)</h2><p class="muted">Minimal Rp 500. Dibayar setelah pesanan lunas.</p>
-    <input id="tipIn" type="number" min="500" step="500" value="500">
-    <button class="btn wide" onclick="beriTip('${o.kode}')">Bayar tip (simulasi)</button>`;
+  if (o.tipLewati) return `<h2>Tip</h2><p class="muted">Tidak memberi tip. Terima kasih sudah memakai jasa kami!</p>`;
+  return `<h2>Kasih tip (opsional)</h2><p class="muted">Minimal Rp 500. Boleh dilewati.</p>
+    <input id="tipIn" type="number" min="500" step="500" placeholder="Kosongkan jika tidak mau">
+    <button class="btn wide" onclick="beriTip('${o.kode}')">Bayar tip (simulasi)</button>
+    <button class="btn wide ghost" onclick="lewatiTip('${o.kode}')">Lewati</button>`;
 }
 function beriTip(kode){
-  const v = parseInt(document.getElementById("tipIn").value);
-  if (!(v >= TIP_MIN)) { alert("Tip minimal Rp 500."); return; }
+  const raw = document.getElementById("tipIn").value.trim();
+  const v = parseInt(raw);
+  if (!raw || v === 0) return lewatiTip(kode);
+  if (!(v >= TIP_MIN)) { alert("Tip minimal Rp 500, atau tekan Lewati."); return; }
   const os = getOrders();
   if (!os[kode]) return notFound();
   os[kode].tip = v;
+  saveOrders(os);
+  route();
+}
+function lewatiTip(kode){
+  const os = getOrders();
+  if (!os[kode]) return notFound();
+  os[kode].tipLewati = true;
   saveOrders(os);
   route();
 }
