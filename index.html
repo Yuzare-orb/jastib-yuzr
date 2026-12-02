@@ -42,6 +42,9 @@ td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;verti
 .steps div{background:#fff;border-radius:16px;padding:16px;border:1px solid var(--line)}
 .steps b{color:var(--accent-d)}
 .qr{width:160px;height:160px;margin:16px auto;border-radius:16px;background:repeating-conic-gradient(#2f3b35 0 25%,#fff 0 50%) 0 0/20px 20px;border:8px solid #fff;box-shadow:var(--shadow)}
+.th{width:44px;height:44px;border-radius:10px;flex:none;object-fit:cover}
+.strip{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.strip .th{width:64px;height:64px;border-radius:14px;box-shadow:var(--shadow)}
 @media (max-width:600px){h1{font-size:1.5rem}.panel{padding:20px}}
 </style>
 </head>
@@ -75,6 +78,19 @@ const KATALOG = [
   {id:10, nama:"Set alat tulis", toko:"Toko alat tulis", jpy:1320, warna:"#f3c9b5"}
 ];
 
+const IKON = {
+  1:'<rect x="132" y="92" width="36" height="128" rx="10" fill="#fff"/><rect x="138" y="78" width="24" height="16" rx="4" fill="#2f3b35"/>',
+  2:'<rect x="118" y="130" width="64" height="90" rx="20" fill="#fff"/><rect x="142" y="100" width="16" height="32" rx="4" fill="#2f3b35"/>',
+  3:'<ellipse cx="150" cy="150" rx="62" ry="76" fill="#fff"/><circle cx="130" cy="140" r="6" fill="#2f3b35" opacity=".4"/><circle cx="170" cy="140" r="6" fill="#2f3b35" opacity=".4"/>',
+  4:'<rect x="104" y="112" width="92" height="72" rx="8" fill="#fff"/><rect x="142" y="112" width="16" height="72" fill="#2f3b35" opacity=".35"/>',
+  5:'<polygon points="112,92 188,92 186,108 114,108" fill="#2f3b35" opacity=".35"/><rect x="114" y="108" width="72" height="118" rx="8" fill="#fff"/>',
+  6:'<rect x="112" y="122" width="76" height="104" rx="16" fill="#fff"/><rect x="108" y="100" width="84" height="26" rx="7" fill="#2f3b35"/>',
+  7:'<polygon points="120,110 90,135 105,160 125,150 125,215 175,215 175,150 195,160 210,135 180,110 165,120 135,120" fill="#fff"/>',
+  8:'<polygon points="120,110 90,135 90,205 125,215 125,150 175,150 175,215 210,205 210,135 180,110 165,120 135,120" fill="#fff"/><line x1="150" y1="120" x2="150" y2="215" stroke="#2f3b35" stroke-opacity=".35" stroke-width="3"/>',
+  9:'<rect x="130" y="100" width="40" height="124" rx="12" fill="#fff"/><rect x="127" y="86" width="46" height="16" rx="5" fill="#2f3b35"/>',
+  10:'<g transform="rotate(35 150 150)"><rect x="140" y="80" width="20" height="140" rx="4" fill="#fff"/><polygon points="140,220 160,220 150,240" fill="#2f3b35"/></g>'
+};
+
 const app = document.getElementById("app");
 const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
 const hargaJual = jpy => Math.ceil(jpy * KURS * (1 + MARKUP) / 1000) * 1000;
@@ -85,15 +101,21 @@ const kodeBaru = () => "JY" + Math.random().toString(36).slice(2,7).toUpperCase(
 const totalBarang = o => o.items.reduce((s,i) => s + (i.harga != null ? i.harga * i.jumlah : 0), 0);
 const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.status === "Dibeli" || i.status === "Dikirim");
 
-function gambar(p){
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${p.warna}"/><circle cx="150" cy="125" r="70" fill="#fff" opacity=".7"/><rect x="110" y="210" width="80" height="10" rx="5" fill="#2f3b35" opacity=".35"/><text x="150" y="268" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle" fill="#2f3b35">${esc(p.nama)}</text></svg>`;
+function gambar(p, teks = true){
+  const shape = IKON[p.id] || '<circle cx="150" cy="150" r="50" fill="#fff"/><text x="150" y="162" font-size="48" text-anchor="middle" fill="#2f3b35">?</text>';
+  const label = teks ? `<text x="150" y="278" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle" fill="#2f3b35">${esc(p.nama)}</text>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${p.warna}"/><circle cx="150" cy="150" r="110" fill="#fff" opacity=".18"/>${shape}${label}</svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
+const thumb = nama => {
+  const p = KATALOG.find(k => k.nama === nama) || {id:0, nama, warna:"#e6e9e7"};
+  return `<img class="th" src="${gambar(p, false)}" alt="">`;
+};
 function notFound(){
   app.innerHTML = `<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>`;
 }
 function lineHtml(i){
-  return `<div class="row"><span>${esc(i.nama)} × ${i.jumlah}</span><b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b></div>`;
+  return `<div class="row"><span style="display:flex;gap:10px;align-items:center">${thumb(i.nama)}${esc(i.nama)} × ${i.jumlah}</span><b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b></div>`;
 }
 
 function beranda(){
@@ -105,6 +127,7 @@ function beranda(){
     <div class="row" style="margin-top:14px"><span class="muted">Negara tujuan</span><b>${TRIP.negara}</b></div>
     <div class="row"><span class="muted">Tanggal belanja</span><b>${TRIP.belanja}</b></div>
     <div class="row"><span class="muted">Batas pemesanan</span><b>${TRIP.batas}</b></div>
+    <div class="strip">${KATALOG.slice(0,5).map(p => `<img class="th" src="${gambar(p,false)}" alt="">`).join("")}</div>
     <a class="btn wide" href="#titip">Titip sekarang</a>
   </div>
   <h2 style="margin-top:36px">Cara titip</h2>
@@ -277,7 +300,7 @@ function cekStatus(kode){
     <div class="row"><span>Pembayaran</span><span class="tag">${o.dp}</span></div>
     <table>${o.items.map(i => `
       <tr>
-        <td>${esc(i.nama)} × ${i.jumlah}</td>
+        <td style="display:flex;gap:10px;align-items:center">${thumb(i.nama)}<span>${esc(i.nama)} × ${i.jumlah}</span></td>
         <td>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</td>
         <td><span class="tag">${i.status}</span></td>
       </tr>`).join("")}
@@ -305,7 +328,7 @@ function admin(){
       <div class="muted">${esc(o.nama)} · ${esc(o.wa)}</div>
       ${o.items.map((i,n) => `
         <div class="row">
-          <span style="flex:1">${esc(i.nama)} × ${i.jumlah}</span>
+          <span style="flex:1;display:flex;gap:10px;align-items:center">${thumb(i.nama)}${esc(i.nama)} × ${i.jumlah}</span>
           <select style="width:auto;margin:0" onchange="adminStatus('${o.kode}',${n},this.value)">
             ${STATUS.map(s => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}
           </select>
