@@ -54,7 +54,7 @@ const thumb = i => `<img class="th" src="${fotoOf(i)}" alt="" onerror="this.styl
 function loginView(){
   app.innerHTML = `
   <h1>Admin Jastib Yuzr</h1>
-  <p class="muted">Masukkan PIN untuk melihat pesanan.</p>
+ <p class="muted">Data pesanan tersimpan di browser ini.</p>
   <div class="panel">
     <input id="pin" type="password" placeholder="PIN" style="width:100%" onkeydown="if(event.key==='Enter')masuk()">
     <button class="btn wide" onclick="masuk()">Masuk</button>
