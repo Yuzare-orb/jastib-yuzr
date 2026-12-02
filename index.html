@@ -5,130 +5,334 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jastib Yuzr</title>
 <style>
-:root{
-  --bg:#eef2ee;
-  --card:#f8faf8;
-  --ink:#2f3b35;
-  --muted:#7b8a82;
-  --accent:#7d9c8b;
-  --accent-d:#5f7d6c;
-  --shadow:0 18px 40px -18px rgba(47,59,53,.35);
-}
+:root{--bg:#eef2ee;--card:#f8faf8;--ink:#2f3b35;--muted:#7b8a82;--accent:#7d9c8b;--accent-d:#5f7d6c;--line:#dfe7e1;--shadow:0 18px 40px -18px rgba(47,59,53,.35)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background:var(--bg);color:var(--ink);
-  min-height:100vh;display:flex;flex-direction:column;align-items:center;
-  padding:48px 20px 40px;
-}
-header{text-align:center;margin-bottom:40px}
-header h1{font-size:2rem;font-weight:600;letter-spacing:-.02em}
-header p{color:var(--muted);margin-top:8px;font-size:.95rem}
-
-.grid{
-  display:grid;gap:28px;width:100%;max-width:820px;
-  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
-}
-.scene{perspective:900px}
-.card{
-  background:var(--card);border-radius:22px;padding:28px 24px;
-  box-shadow:var(--shadow);
-  transform-style:preserve-3d;
-  transition:transform .25s ease, box-shadow .25s ease;
-  will-change:transform;
-}
-.card:hover{box-shadow:0 26px 50px -20px rgba(47,59,53,.45)}
-.card .tag{
-  display:inline-block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--accent-d);background:#e3ece6;border-radius:999px;padding:5px 10px;
-  transform:translateZ(30px);
-}
-.card h3{
-  font-size:1.2rem;font-weight:600;margin-top:16px;
-  transform:translateZ(25px);
-}
-.card .harga{
-  font-size:1.6rem;font-weight:700;color:var(--accent-d);margin-top:10px;
-  transform:translateZ(35px);
-}
-.card .desc{color:var(--muted);font-size:.9rem;margin-top:8px;line-height:1.5}
-.btn{
-  display:block;text-align:center;margin-top:22px;text-decoration:none;
-  background:var(--accent);color:#fff;border-radius:14px;padding:13px 16px;
-  font-weight:600;font-size:.95rem;
-  box-shadow:0 8px 18px -8px var(--accent-d);
-  transform:translateZ(40px);
-  transition:background .2s ease;
-}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+nav{position:sticky;top:0;z-index:10;background:rgba(238,242,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .in{max-width:960px;margin:auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav .logo{font-weight:700;color:var(--accent-d);text-decoration:none}
+nav .links{display:flex;gap:6px;flex-wrap:wrap}
+nav a.l{color:var(--ink);text-decoration:none;font-size:.9rem;padding:6px 12px;border-radius:999px}
+nav a.l:hover{background:#e3ece6}
+main{max-width:960px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:1.9rem;font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.2rem;font-weight:600;margin-bottom:12px}
+.sub{color:var(--muted);margin-top:6px}
+.panel{background:var(--card);border-radius:22px;padding:26px;box-shadow:var(--shadow);margin-top:24px}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-top:24px;perspective:900px}
+.prod{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transform-style:preserve-3d;transition:transform .25s}
+.prod img{width:100%;display:block;aspect-ratio:1;object-fit:cover}
+.prod .b{padding:16px}
+.prod .toko{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.prod .nm{font-weight:600;margin-top:4px}
+.prod .hg{color:var(--accent-d);font-weight:700;margin-top:8px}
+.btn{display:inline-block;border:0;cursor:pointer;text-align:center;text-decoration:none;background:var(--accent);color:#fff;border-radius:14px;padding:12px 20px;font-weight:600;font-size:.95rem;box-shadow:0 8px 18px -8px var(--accent-d);transition:background .2s}
 .btn:hover{background:var(--accent-d)}
-
-.info{
-  width:100%;max-width:820px;margin-top:44px;background:var(--card);
-  border-radius:22px;padding:26px 28px;box-shadow:var(--shadow);
-}
-.info h2{font-size:1.05rem;font-weight:600;margin-bottom:10px}
-.info p{color:var(--muted);font-size:.92rem;line-height:1.6}
-.info strong{color:var(--ink);font-weight:600}
-
-footer{margin-top:36px;color:var(--muted);font-size:.8rem}
+.btn.wide{display:block;width:100%;margin-top:16px}
+input,textarea,select{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);margin-top:6px}
+label{display:block;font-size:.9rem;margin-top:14px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.92rem}
+td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#e3ece6;color:var(--accent-d);font-size:.8rem;font-weight:600}
+.demo{display:inline-block;background:#fff3d6;color:#7a5a12;border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
+.big{font-size:1.5rem;font-weight:700;color:var(--accent-d)}
+.muted{color:var(--muted);font-size:.9rem}
+.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px}
+.steps div{background:#fff;border-radius:16px;padding:16px;border:1px solid var(--line)}
+.steps b{color:var(--accent-d)}
+.qr{width:160px;height:160px;margin:16px auto;border-radius:16px;background:repeating-conic-gradient(#2f3b35 0 25%,#fff 0 50%) 0 0/20px 20px;border:8px solid #fff;box-shadow:var(--shadow)}
+@media (max-width:600px){h1{font-size:1.5rem}.panel{padding:20px}}
 </style>
 </head>
 <body>
-
-<header>
-  <h1>Jastib Yuzr</h1>
-  <p>Pilih paket, pesan lewat WhatsApp, bayar sesuai instruksi.</p>
-</header>
-
-<main class="grid" id="produk"></main>
-
-<section class="info">
-  <h2>Cara pembayaran</h2>
-  <p><strong>QRIS</strong> atau <strong>Transfer BCA 1234567890</strong> a.n. <strong>Nama</strong>.</p>
-  <p style="margin-top:8px">Kirim bukti bayar lewat WhatsApp setelah transfer.</p>
-</section>
-
-<footer>&copy; Jastib Yuzr</footer>
+<nav><div class="in">
+  <a class="logo" href="#beranda">Jastib Yuzr</a>
+  <div class="links">
+    <a class="l" href="#beranda">Beranda</a>
+    <a class="l" href="#katalog">Katalog</a>
+    <a class="l" href="#titip">Titip</a>
+    <a class="l" href="#status">Cek status</a>
+  </div>
+</div></nav>
+<main id="app"></main>
 
 <script>
-const NOMOR = "628123456789";
-const produk = [
-  {tag:"Paket A", nama:"Jastib Basic", harga:50000, desc:"Deskripsi singkat paket A."},
-  {tag:"Paket B", nama:"Jastib Pro",   harga:75000, desc:"Deskripsi singkat paket B."}
+const WA = "6285799205006";
+const KURS = 120, MARKUP = 0.2, DP_PERSEN = 0.5, KEY = "jastib-demo-orders";
+const TRIP = {negara:"Jepang", belanja:"Januari 2027", batas:"20 Desember 2026"};
+const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
+const KATALOG = [
+  {id:1, nama:"Sunscreen gel SPF50", toko:"Drugstore", jpy:980, warna:"#f2d7a8"},
+  {id:2, nama:"Facial wash", toko:"Drugstore", jpy:650, warna:"#bfe0d3"},
+  {id:3, nama:"Sheet mask isi 30", toko:"Drugstore", jpy:1500, warna:"#f5c9c9"},
+  {id:4, nama:"Cokelat matcha box", toko:"Toko oleh-oleh", jpy:1200, warna:"#c9dcb8"},
+  {id:5, nama:"Snack kentang isi 6", toko:"Minimarket", jpy:860, warna:"#f7e3a1"},
+  {id:6, nama:"Bubuk teh hijau 100 g", toko:"Supermarket", jpy:1080, warna:"#b7d8c2"},
+  {id:7, nama:"Kaos basic", toko:"Toko pakaian", jpy:1990, warna:"#c8d3e6"},
+  {id:8, nama:"Jaket ringan", toko:"Toko pakaian", jpy:5990, warna:"#d6cbe6"},
+  {id:9, nama:"Tumbler stainless 500 ml", toko:"Toko peralatan rumah", jpy:2200, warna:"#cfd8dc"},
+  {id:10, nama:"Set alat tulis", toko:"Toko alat tulis", jpy:1320, warna:"#f3c9b5"}
 ];
 
-const wrap = document.getElementById("produk");
+const app = document.getElementById("app");
+const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
+const hargaJual = jpy => Math.ceil(jpy * KURS * (1 + MARKUP) / 1000) * 1000;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getOrders = () => JSON.parse(localStorage.getItem(KEY) || "{}");
+const saveOrders = o => localStorage.setItem(KEY, JSON.stringify(o));
+const kodeBaru = () => "JY" + Math.random().toString(36).slice(2,7).toUpperCase();
+const totalBarang = o => o.items.reduce((s,i) => s + (i.harga != null ? i.harga * i.jumlah : 0), 0);
+const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.status === "Dibeli" || i.status === "Dikirim");
 
-produk.forEach(p=>{
-  const scene = document.createElement("div");
-  scene.className = "scene";
+function gambar(p){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${p.warna}"/><circle cx="150" cy="125" r="70" fill="#fff" opacity=".7"/><rect x="110" y="210" width="80" height="10" rx="5" fill="#2f3b35" opacity=".35"/><text x="150" y="268" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle" fill="#2f3b35">${esc(p.nama)}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function notFound(){
+  app.innerHTML = `<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>`;
+}
+function lineHtml(i){
+  return `<div class="row"><span>${esc(i.nama)} × ${i.jumlah}</span><b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b></div>`;
+}
 
-  const card = document.createElement("div");
-  card.className = "card";
-  card.innerHTML = `
-    <span class="tag">${p.tag}</span>
-    <h3>${p.nama}</h3>
-    <div class="harga">Rp${p.harga.toLocaleString("id-ID")}</div>
-    <p class="desc">${p.desc}</p>
-    <a class="btn" target="_blank" rel="noopener"
-       href="https://wa.me/${NOMOR}?text=${encodeURIComponent("Halo, saya mau pesan "+p.nama)}">
-       Pesan via WhatsApp
-    </a>`;
+function beranda(){
+  app.innerHTML = `
+  <h1>Titip belanja dari ${TRIP.negara}</h1>
+  <p class="sub">Pilih barang, bayar DP 50%, sisanya dilunasi setelah barang dibeli.</p>
+  <div class="panel">
+    <span class="demo">Mode demo: pembayaran simulasi</span>
+    <div class="row" style="margin-top:14px"><span class="muted">Negara tujuan</span><b>${TRIP.negara}</b></div>
+    <div class="row"><span class="muted">Tanggal belanja</span><b>${TRIP.belanja}</b></div>
+    <div class="row"><span class="muted">Batas pemesanan</span><b>${TRIP.batas}</b></div>
+    <a class="btn wide" href="#titip">Titip sekarang</a>
+  </div>
+  <h2 style="margin-top:36px">Cara titip</h2>
+  <div class="steps">
+    <div><b>1. Pilih</b><p class="muted">Pilih dari katalog atau tulis permintaan lain.</p></div>
+    <div><b>2. Bayar DP</b><p class="muted">DP 50% dari total barang katalog.</p></div>
+    <div><b>3. Dibeli</b><p class="muted">Kami cari dan beli barang saat belanja.</p></div>
+    <div><b>4. Lunas</b><p class="muted">Sisa dibayar setelah barang dibeli atau dikirim.</p></div>
+  </div>`;
+}
 
-  scene.appendChild(card);
-  wrap.appendChild(scene);
-
-  // efek 3D: kartu miring mengikuti kursor
-  scene.addEventListener("mousemove", e=>{
-    const r = card.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - .5;
-    const y = (e.clientY - r.top) / r.height - .5;
-    card.style.transform = `rotateY(${x*14}deg) rotateX(${-y*14}deg)`;
+function katalog(){
+  app.innerHTML = `
+  <h1>Katalog</h1>
+  <p class="sub">Harga sudah termasuk kurs dan biaya layanan.</p>
+  <div class="grid">${KATALOG.map(p => `
+    <div class="prod">
+      <img src="${gambar(p)}" alt="${esc(p.nama)}">
+      <div class="b">
+        <div class="toko">${esc(p.toko)}</div>
+        <div class="nm">${esc(p.nama)}</div>
+        <div class="hg">${rp(hargaJual(p.jpy))}</div>
+      </div>
+    </div>`).join("")}
+  </div>
+  <a class="btn" href="#titip" style="margin-top:28px">Titip barang</a>`;
+  document.querySelectorAll(".prod").forEach(c => {
+    c.onmousemove = e => {
+      const r = c.getBoundingClientRect();
+      c.style.transform = `rotateY(${((e.clientX-r.left)/r.width-.5)*12}deg) rotateX(${-((e.clientY-r.top)/r.height-.5)*12}deg)`;
+    };
+    c.onmouseleave = () => c.style.transform = "";
   });
-  scene.addEventListener("mouseleave", ()=>{
-    card.style.transform = "rotateX(0) rotateY(0)";
-  });
-});
+}
+
+function titip(){
+  app.innerHTML = `
+  <h1>Form titip</h1>
+  <p class="sub">Isi data, pilih jumlah, lalu lanjut ke pembayaran DP.</p>
+  <form id="f" class="panel">
+    <label>Nama<input name="nama" required></label>
+    <label>Nomor WhatsApp<input name="wa" required placeholder="08xxxxxxxxxx" inputmode="tel"></label>
+    <label>Alamat pengiriman<textarea name="alamat" rows="3" required></textarea></label>
+    <h2 style="margin-top:24px">Pilih dari katalog</h2>
+    <table>${KATALOG.map(p => `
+      <tr>
+        <td>${esc(p.nama)}<div class="muted">${rp(hargaJual(p.jpy))}</div></td>
+        <td style="width:90px"><input type="number" min="0" value="0" name="q${p.id}"></td>
+      </tr>`).join("")}
+    </table>
+    <label>Permintaan di luar katalog (satu baris satu item)
+      <textarea name="custom" rows="3" placeholder="Contoh: Parfum X 50 ml"></textarea>
+    </label>
+    <p class="muted" style="margin-top:8px">Harga item di luar katalog ditentukan setelah dicek.</p>
+    <button class="btn wide" type="submit">Lanjut ke pembayaran</button>
+  </form>`;
+  document.getElementById("f").onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(e.target);
+    const items = [];
+    KATALOG.forEach(p => {
+      const j = parseInt(d.get("q" + p.id)) || 0;
+      if (j > 0) items.push({nama:p.nama, toko:p.toko, jumlah:j, harga:hargaJual(p.jpy), status:"Dicari", custom:false});
+    });
+    String(d.get("custom") || "").split("\n").map(s => s.trim()).filter(Boolean)
+      .forEach(s => items.push({nama:s, toko:"Di luar katalog", jumlah:1, harga:null, status:"Dicari", custom:true}));
+    if (!items.length) { alert("Pilih minimal satu barang atau isi permintaan."); return; }
+    const kode = kodeBaru();
+    const orders = getOrders();
+    orders[kode] = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), items, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
+    saveOrders(orders);
+    location.hash = "#checkout/" + kode;
+  };
+}
+
+function checkout(kode){
+  const o = getOrders()[kode];
+  if (!o) return notFound();
+  if (o.dp !== "Menunggu DP") { location.hash = "#konfirmasi/" + kode; return; }
+  const t = totalBarang(o);
+  const dp = Math.round(t * DP_PERSEN);
+  const adaCustom = o.items.some(i => i.custom);
+  app.innerHTML = `
+  <h1>Checkout</h1>
+  <p class="sub"><span class="demo">Mode demo: pembayaran simulasi</span></p>
+  <div class="panel">
+    <h2>Ringkasan</h2>
+    ${o.items.map(lineHtml).join("")}
+    <div class="row" style="margin-top:12px"><span>Total barang</span><b>${rp(t)}</b></div>
+    <div class="row"><span>DP 50%</span><span class="big">${rp(dp)}</span></div>
+    ${adaCustom ? `<p class="muted">Item di luar katalog belum punya harga. Ditambahkan setelah dicek.</p>` : ""}
+  </div>
+  <div class="panel">
+    <h2>Metode pembayaran</h2>
+    <select id="m">
+      <option value="QRIS">QRIS</option>
+      <option value="Transfer bank">Transfer bank</option>
+      <option value="E-wallet">E-wallet</option>
+    </select>
+    <div class="qr"></div>
+    <p class="muted" style="text-align:center">Pembayaran simulasi. Tidak ada uang yang berpindah.</p>
+    <button class="btn wide" onclick="bayarDP('${kode}')">Bayar sekarang</button>
+  </div>`;
+}
+
+function bayarDP(kode){
+  const orders = getOrders();
+  const o = orders[kode];
+  if (!o) return notFound();
+  o.dpNominal = Math.round(totalBarang(o) * DP_PERSEN);
+  o.dp = "DP dibayar";
+  saveOrders(orders);
+  location.hash = "#konfirmasi/" + kode;
+}
+
+function konfirmasi(kode){
+  const o = getOrders()[kode];
+  if (!o) return notFound();
+  const pesan = `Halo, saya sudah titip. Kode pesanan: ${kode}. Nama: ${o.nama}.`;
+  app.innerHTML = `
+  <h1>Titipan kamu sudah masuk</h1>
+  <p class="sub">Simpan kode ini untuk cek status.</p>
+  <div class="panel" style="text-align:center">
+    <div class="muted">Kode pesanan</div>
+    <div class="big" style="font-size:2rem;letter-spacing:.08em">${kode}</div>
+  </div>
+  <div class="panel">
+    <h2>Ringkasan</h2>
+    ${o.items.map(lineHtml).join("")}
+    <div class="row" style="margin-top:12px"><span>Status pembayaran</span><span class="tag">${o.dp}</span></div>
+  </div>
+  <a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(pesan)}">Kirim konfirmasi via WhatsApp</a>
+  <a class="btn wide" href="#status/${kode}" style="background:#e3ece6;color:var(--accent-d);box-shadow:none">Cek status</a>`;
+}
+
+function cekStatus(kode){
+  if (!kode) {
+    app.innerHTML = `
+    <h1>Cek status</h1>
+    <p class="sub">Masukkan kode pesanan kamu.</p>
+    <form class="panel" id="sf">
+      <label>Kode pesanan<input name="k" required placeholder="JYxxxxx"></label>
+      <button class="btn wide" type="submit">Cek</button>
+    </form>`;
+    document.getElementById("sf").onsubmit = e => {
+      e.preventDefault();
+      location.hash = "#status/" + new FormData(e.target).get("k").trim().toUpperCase();
+    };
+    return;
+  }
+  const o = getOrders()[kode];
+  if (!o) return notFound();
+  const t = totalBarang(o);
+  const sisa = t - (o.dpNominal || 0);
+  let aksi = "";
+  if (o.dp === "Menunggu DP") {
+    aksi = `<a class="btn wide" href="#checkout/${kode}">Bayar DP</a>`;
+  } else if (o.dp === "DP dibayar") {
+    aksi = bisaLunas(o)
+      ? `<div class="row"><span>Sisa pembayaran</span><span class="big">${rp(sisa)}</span></div>
+         <button class="btn wide" onclick="lunasi('${kode}')">Lunasi sekarang</button>
+         <p class="muted" style="margin-top:8px">Pembayaran simulasi.</p>`
+      : `<p class="muted">Sisa pembayaran ${rp(sisa)} dilunasi setelah semua barang Dibeli atau Dikirim.</p>`;
+  } else {
+    aksi = `<p>Pesanan sudah lunas. Terima kasih!</p>`;
+  }
+  app.innerHTML = `
+  <h1>Status ${kode}</h1>
+  <div class="panel">
+    <div class="row"><span>Pembayaran</span><span class="tag">${o.dp}</span></div>
+    <table>${o.items.map(i => `
+      <tr>
+        <td>${esc(i.nama)} × ${i.jumlah}</td>
+        <td>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</td>
+        <td><span class="tag">${i.status}</span></td>
+      </tr>`).join("")}
+    </table>
+  </div>
+  <div class="panel">${aksi}</div>`;
+}
+
+function lunasi(kode){
+  const orders = getOrders();
+  if (!orders[kode]) return notFound();
+  orders[kode].dp = "Lunas";
+  saveOrders(orders);
+  cekStatus(kode);
+}
+
+function admin(){
+  const os = Object.values(getOrders()).reverse();
+  app.innerHTML = `
+  <h1>Admin</h1>
+  <p class="sub">Hanya untuk demo di perangkat ini. Atur status dan harga item di luar katalog.</p>
+  ${os.length ? os.map(o => `
+    <div class="panel">
+      <div class="row"><b>${o.kode}</b><span class="tag">${o.dp}</span></div>
+      <div class="muted">${esc(o.nama)} · ${esc(o.wa)}</div>
+      ${o.items.map((i,n) => `
+        <div class="row">
+          <span style="flex:1">${esc(i.nama)} × ${i.jumlah}</span>
+          <select style="width:auto;margin:0" onchange="adminStatus('${o.kode}',${n},this.value)">
+            ${STATUS.map(s => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          ${i.custom ? `<input type="number" style="width:140px;margin:0" placeholder="Harga Rp" value="${i.harga ?? ""}" onchange="adminHarga('${o.kode}',${n},this.value)">` : ""}
+        </div>`).join("")}
+    </div>`).join("") : `<p class="muted">Belum ada pesanan.</p>`}`;
+}
+function adminStatus(kode, n, val){
+  const orders = getOrders();
+  orders[kode].items[n].status = val;
+  saveOrders(orders);
+}
+function adminHarga(kode, n, val){
+  const orders = getOrders();
+  const h = parseInt(val);
+  orders[kode].items[n].harga = isNaN(h) ? null : h;
+  saveOrders(orders);
+}
+
+function route(){
+  const [p, a] = (location.hash.slice(1) || "beranda").split("/");
+  const halaman = {beranda, katalog, titip, checkout, konfirmasi, status:cekStatus, admin};
+  (halaman[p] || beranda)(a);
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
