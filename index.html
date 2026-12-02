@@ -28,7 +28,6 @@ h2{font-size:1.2rem;font-weight:600;margin-bottom:12px}
 .prod .hg{color:var(--accent-d);font-weight:700;margin-top:8px}
 .btn{display:inline-block;border:0;cursor:pointer;text-align:center;text-decoration:none;background:var(--accent);color:#fff;border-radius:14px;padding:12px 20px;font-weight:600;font-size:.95rem;box-shadow:0 8px 18px -8px var(--accent-d);transition:background .2s}
 .btn:hover{background:var(--accent-d)}
-.btn:disabled{opacity:.6;cursor:wait}
 .btn.wide{display:block;width:100%;margin-top:16px}
 .btn.ghost{background:#e3ece6;color:var(--accent-d);box-shadow:none}
 input,textarea,select{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);margin-top:6px}
@@ -60,6 +59,7 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 .qty{width:90px}
 .rate{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
 .rate button{padding:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
+.rate button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .buka{color:var(--accent-d);font-weight:700}
 .tutup{color:#8a3b3b;font-weight:700}
 @media (max-width:600px){h1{font-size:1.5rem}.panel{padding:20px}.rate{gap:4px}.rate button{font-size:.8rem}}
@@ -78,30 +78,26 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 <main id="app"></main>
 
 <script>
-// Alamat Apps Script (web app) milik client
-const API = "https://script.google.com/macros/s/AKfycbw5-suX_-_cS8eCcbJ4PQAKEaK1Xtqc0UTGkvns8h35-SUbDBfmUxb8ixTkfXtI44py/exec";
-
-// Data toko: ubah di sini (nomor WA, rekening, status trip, menu)
-const SET = {
-  wa:"6285799205006",
-  bank:{nama:"SeaBank", nomor:"90123456789", atas:"Yuzare"},
-  trip:{negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"},
-  katalog:[
-    {id:1, nama:"Nasi goreng", toko:"Warung nasi", harga:25000, img:"nasi_goreng.jpg"},
-    {id:2, nama:"Bakso", toko:"Warung bakso", harga:20000, img:"bakso.jpg"},
-    {id:3, nama:"Salad segar", toko:"Kedai sehat", harga:35000, img:"salad.jpg"},
-    {id:4, nama:"Seblak", toko:"Warung seblak", harga:18000, img:"seblak.png"},
-    {id:5, nama:"Mie pedas", toko:"Kedai mie", harga:22000, img:"mie.jpeg"}
-  ]
-};
-const WA = SET.wa, BANK = SET.bank, TRIP = SET.trip, KATALOG = SET.katalog;
-const DP_PERSEN = 0.5, TIP_MIN = 500;
+const WA = "6285799205006";
+const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
+const BANK = {nama:"SeaBank", nomor:"90123456789", atas:"Yuzare"};
+const TRIP = {negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"};
 const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
+// Ganti nama, toko, harga (Rp), dan file foto sesuai menu kamu
+const KATALOG = [
+  {id:1, nama:"Nasi goreng", toko:"Warung nasi", harga:25000, img:"nasi_goreng.jpg"},
+  {id:2, nama:"Bakso", toko:"Warung bakso", harga:20000, img:"bakso.jpg"},
+  {id:3, nama:"Salad segar", toko:"Kedai sehat", harga:35000, img:"salad.jpg"},
+  {id:4, nama:"Seblak", toko:"Warung seblak", harga:18000, img:"seblak.png"},
+  {id:5, nama:"Mie pedas", toko:"Kedai mie", harga:22000, img:"mie.jpeg"}
+];
 
 const app = document.getElementById("app");
 let jamTimer = null;
 const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getOrders = () => JSON.parse(localStorage.getItem(KEY) || "{}");
+const saveOrders = o => localStorage.setItem(KEY, JSON.stringify(o));
 const kodeBaru = () => "JY" + Math.random().toString(36).slice(2,7).toUpperCase();
 const totalBarang = o => o.items.reduce((s,i) => s + (i.harga != null ? i.harga * i.jumlah : 0), 0);
 const dpDari = o => Math.round(totalBarang(o) * DP_PERSEN);
@@ -109,33 +105,13 @@ const sisaDari = o => totalBarang(o) - (o.dpNominal || 0);
 const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.harga != null && (i.status === "Dibeli" || i.status === "Dikirim"));
 const fotoDari = i => i.img || (KATALOG.find(k => k.nama === i.nama) || {}).img || "catatan.png";
 const thumb = i => '<img class="th" src="' + fotoDari(i) + '" alt="" onerror="this.style.visibility=\'hidden\'">';
+
 const waktuWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
 const jamWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()).replace(/\./g, ":");
 
-// ---------- Komunikasi ke Google Sheet ----------
-async function kirimApi(body){
-  const r = await fetch(API, {method:"POST", body:JSON.stringify(body)});
-  return r.json();
-}
-async function ambilOrder(kode){
-  const r = await kirimApi({aksi:"ambil", kode:kode});
-  return r.ok ? r.data : null;
-}
-async function simpanOrder(o){
-  const r = await kirimApi({aksi:"simpan", data:o});
-  if (!r.ok) throw new Error("gagal simpan");
-}
-function muat(){
-  app.innerHTML = '<p class="muted">Memuat...</p>';
-}
-function gagal(){
-  app.innerHTML = '<h1>Gagal terhubung</h1><p class="muted">Cek koneksi internet, lalu muat ulang halaman.</p>';
-}
 function notFound(){
-  app.innerHTML = '<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode pesanan kamu, lalu coba lagi.</p>';
+  app.innerHTML = '<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>';
 }
-
-// ---------- Tampilan bagian ----------
 function lineHtml(i){
   const harga = i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>';
   return '<div class="row"><span class="li">' + thumb(i) + '<span>' + esc(i.nama) + ' × ' + i.jumlah + '</span></span><b>' + harga + '</b></div>';
@@ -146,9 +122,9 @@ function progHtml(s){
 function bankHtml(jumlah){
   return '<div class="bank">' +
     '<div class="muted">Transfer ke</div>' +
-    '<b>' + esc(BANK.nama) + '</b>' +
-    '<div>' + esc(BANK.nomor) + '</div>' +
-    '<div class="muted">a.n. ' + esc(BANK.atas) + '</div>' +
+    '<b>' + BANK.nama + '</b>' +
+    '<div>' + BANK.nomor + '</div>' +
+    '<div class="muted">a.n. ' + BANK.atas + '</div>' +
     '<div class="row" style="margin-top:10px"><span>Jumlah transfer</span><span class="big">' + rp(jumlah) + '</span></div>' +
     '</div>';
 }
@@ -156,6 +132,13 @@ function ratingHtml(o){
   if (o.rating) return '<h2>Rating kamu</h2><div class="row"><span>Pelayanan</span><b>' + o.rating + '/10</b></div><p class="muted">Terima kasih!</p>';
   const tombol = Array.from({length:10}, (_, k) => '<button onclick="beriRating(\'' + o.kode + '\',' + (k+1) + ')">' + (k+1) + '</button>').join("");
   return '<h2>Beri rating (1-10)</h2><p class="muted">Seberapa puas kamu dengan pesanan ini?</p><div class="rate">' + tombol + '</div>';
+}
+function beriRating(kode, n){
+  const os = getOrders();
+  if (!os[kode]) return notFound();
+  os[kode].rating = n;
+  saveOrders(os);
+  route();
 }
 function tipHtml(o){
   if (o.tip) return '<h2>Tip kamu</h2><div class="row"><span>Tip</span><b>' + rp(o.tip) + '</b></div><p class="muted">Terima kasih!</p>';
@@ -165,50 +148,25 @@ function tipHtml(o){
     '<button class="btn wide" onclick="beriTip(\'' + o.kode + '\')">Kirim tip</button>' +
     '<button class="btn wide ghost" onclick="lewatiTip(\'' + o.kode + '\')">Lewati</button>';
 }
-
-// ---------- Aksi (simpan ke sheet) ----------
-async function beriRating(kode, n){
-  const o = await ambilOrder(kode);
-  if (!o) return notFound();
-  o.rating = n;
-  await simpanOrder(o);
-  route();
-}
-async function beriTip(kode){
+function beriTip(kode){
   const raw = document.getElementById("tipIn").value.trim();
   const v = parseInt(raw);
   if (!raw || v === 0) return lewatiTip(kode);
   if (!(v >= TIP_MIN)) { alert("Tip minimal Rp 500, atau tekan Lewati."); return; }
-  const o = await ambilOrder(kode);
-  if (!o) return notFound();
-  o.tip = v;
-  await simpanOrder(o);
+  const os = getOrders();
+  if (!os[kode]) return notFound();
+  os[kode].tip = v;
+  saveOrders(os);
   route();
 }
-async function lewatiTip(kode){
-  const o = await ambilOrder(kode);
-  if (!o) return notFound();
-  o.tipLewati = true;
-  await simpanOrder(o);
-  route();
-}
-async function bayarDP(kode){
-  const o = await ambilOrder(kode);
-  if (!o) return notFound();
-  o.dpNominal = dpDari(o);
-  o.dp = "DP dibayar";
-  await simpanOrder(o);
-  location.hash = "#konfirmasi/" + kode;
-}
-async function lunasi(kode){
-  const o = await ambilOrder(kode);
-  if (!o) return notFound();
-  o.dp = "Lunas";
-  await simpanOrder(o);
+function lewatiTip(kode){
+  const os = getOrders();
+  if (!os[kode]) return notFound();
+  os[kode].tipLewati = true;
+  saveOrders(os);
   route();
 }
 
-// ---------- Halaman ----------
 function beranda(){
   const strip = KATALOG.map(p => '<img class="th" src="' + p.img + '" alt="' + esc(p.nama) + '">').join("");
   app.innerHTML =
@@ -217,23 +175,23 @@ function beranda(){
   '<div class="panel">' +
     '<div class="row"><span class="muted">Status keberangkatan</span>' +
     '<span class="' + (TRIP.aktif ? "buka" : "tutup") + '">' + (TRIP.aktif ? "Sedang berangkat" : "Sedang tidak berangkat") + '</span></div>' +
-    '<div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>' + esc(TRIP.negara) + '</b></div>' +
+    '<div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>' + TRIP.negara + '</b></div>' +
     '<div class="row"><span class="muted">Hari dan tanggal</span><b id="hari">' + waktuWIB() + '</b></div>' +
     '<div class="row"><span class="muted">Jam sekarang</span><span class="live" id="jam">' + jamWIB() + ' WIB</span></div>' +
-    '<div class="row"><span class="muted">Tujuan belanja</span><b>' + esc(TRIP.tujuan) + '</b></div>' +
+    '<div class="row"><span class="muted">Tujuan belanja</span><b>' + TRIP.tujuan + '</b></div>' +
     '<div class="strip">' + strip + '</div>' +
     '<a class="btn wide" href="#titip">Titip sekarang</a>' +
   '</div>' +
   '<h2 style="margin-top:36px">Cara titip</h2>' +
   '<div class="steps">' +
     '<div><b>1. Pilih</b><p class="muted">Pilih menu dan tulis catatan tambahan.</p></div>' +
-    '<div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer ' + esc(BANK.nama) + '.</p></div>' +
+    '<div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer SeaBank.</p></div>' +
     '<div><b>3. Lunas</b><p class="muted">Sisa dibayar saat pesanan siap.</p></div>' +
     '<div><b>4. Tip</b><p class="muted">Tip opsional setelah lunas, minimal Rp 500.</p></div>' +
   '</div>' +
   '<h2 style="margin-top:36px">Pertanyaan umum</h2>' +
   '<details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya dilunasi setelah pesanan siap.</p></details>' +
-  '<details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening ' + esc(BANK.nama) + ' yang tertera saat checkout.</p></details>' +
+  '<details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening SeaBank yang tertera saat checkout.</p></details>' +
   '<details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dan boleh dilewati.</p></details>' +
   '<details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan di luar menu. Harganya kami kabari setelah dicek.</p></details>' +
   '<details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>';
@@ -293,7 +251,7 @@ function titip(){
     '<label>Catatan umum<textarea name="catatan" rows="2" placeholder="Contoh: extra sambal, tanpa bawang"></textarea></label>' +
     '<label>Permintaan di luar menu (satu baris satu item)<textarea name="custom" rows="3" placeholder="Contoh: Parfum X 50 ml"></textarea></label>' +
     '<p class="muted" style="margin-top:8px">Harga permintaan di luar menu ditentukan setelah dicek.</p>' +
-    '<button id="kirimBtn" class="btn wide" type="submit">Lanjut ke pembayaran</button>' +
+    '<button class="btn wide" type="submit">Lanjut ke pembayaran</button>' +
   '</form>';
   const f = document.getElementById("f");
   const hitung = () => {
@@ -308,7 +266,7 @@ function titip(){
       r.style.display = r.dataset.nama.includes(q) ? "" : "none";
     });
   });
-  f.onsubmit = async e => {
+  f.onsubmit = e => {
     e.preventDefault();
     const d = new FormData(e.target);
     const items = [];
@@ -319,32 +277,26 @@ function titip(){
     String(d.get("custom") || "").split("\n").map(s => s.trim()).filter(Boolean)
       .forEach(s => items.push({nama:s, toko:"Di luar menu", img:"catatan.png", jumlah:1, harga:null, status:"Dicari", custom:true}));
     if (!items.length) { alert("Pilih minimal satu menu atau isi permintaan."); return; }
-    const btn = document.getElementById("kirimBtn");
-    btn.disabled = true; btn.textContent = "Menyimpan...";
     const kode = kodeBaru();
-    const o = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), catatan:d.get("catatan") || "", items, tip:0, tipLewati:false, rating:null, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
-    try {
-      await simpanOrder(o);
-      location.hash = "#checkout/" + kode;
-    } catch (err) {
-      alert("Pesanan belum tersimpan. Cek koneksi, lalu coba lagi.");
-      btn.disabled = false; btn.textContent = "Lanjut ke pembayaran";
-    }
+    const orders = getOrders();
+    orders[kode] = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), catatan:d.get("catatan") || "", items, tip:0, tipLewati:false, rating:null, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
+    saveOrders(orders);
+    location.hash = "#checkout/" + kode;
   };
 }
 
-async function checkout(kode){
-  muat();
-  const o = await ambilOrder(kode);
+function checkout(kode){
+  const o = getOrders()[kode];
   if (!o) return notFound();
   if (o.dp !== "Menunggu DP") { location.hash = "#konfirmasi/" + kode; return; }
   const t = totalBarang(o);
+  const ada = o.items.map(lineHtml).join("");
   const adaNull = o.items.some(i => i.harga == null) ? '<p class="muted">Permintaan di luar menu belum ada harga. Ditambahkan setelah dicek.</p>' : "";
   app.innerHTML =
   '<h1>Checkout</h1>' +
   '<p class="sub">Bayar DP untuk memulai pesanan.</p>' +
   '<div class="panel">' +
-    '<h2>Ringkasan</h2>' + o.items.map(lineHtml).join("") +
+    '<h2>Ringkasan</h2>' + ada +
     '<div class="row" style="margin-top:12px"><span>Total menu</span><b>' + rp(t) + '</b></div>' +
     '<div class="row"><span>DP 50% (dibayar sekarang)</span><span class="big">' + rp(dpDari(o)) + '</span></div>' +
     '<div class="row"><span>Sisa 50% (dibayar saat pesanan siap)</span><b>' + rp(t - dpDari(o)) + '</b></div>' +
@@ -358,9 +310,18 @@ async function checkout(kode){
   '</div>';
 }
 
-async function konfirmasi(kode){
-  muat();
-  const o = await ambilOrder(kode);
+function bayarDP(kode){
+  const orders = getOrders();
+  const o = orders[kode];
+  if (!o) return notFound();
+  o.dpNominal = dpDari(o);
+  o.dp = "DP dibayar";
+  saveOrders(orders);
+  location.hash = "#konfirmasi/" + kode;
+}
+
+function konfirmasi(kode){
+  const o = getOrders()[kode];
   if (!o) return notFound();
   const pesan = "Halo, saya sudah titip. Kode pesanan: " + kode + ". Nama: " + o.nama + "." + (o.catatan ? " Catatan: " + o.catatan : "");
   const catatan = o.catatan ? '<div class="muted" style="margin-top:8px">Catatan: ' + esc(o.catatan) + '</div>' : "";
@@ -381,7 +342,7 @@ async function konfirmasi(kode){
   '<a class="btn wide ghost" href="#status/' + kode + '">Cek status</a>';
 }
 
-async function cekStatus(kode){
+function cekStatus(kode){
   if (!kode) {
     app.innerHTML =
     '<h1>Cek status</h1>' +
@@ -396,8 +357,7 @@ async function cekStatus(kode){
     };
     return;
   }
-  muat();
-  const o = await ambilOrder(kode);
+  const o = getOrders()[kode];
   if (!o) return notFound();
   let aksi = "";
   if (o.dp === "Menunggu DP") {
@@ -429,16 +389,19 @@ async function cekStatus(kode){
   tipBagian + ratingBagian;
 }
 
-// ---------- Router ----------
-async function route(){
+function lunasi(kode){
+  const orders = getOrders();
+  if (!orders[kode]) return notFound();
+  orders[kode].dp = "Lunas";
+  saveOrders(orders);
+  cekStatus(kode);
+}
+
+function route(){
   if (jamTimer) { clearInterval(jamTimer); jamTimer = null; }
   const [p, a] = (location.hash.slice(1) || "beranda").split("/");
   const halaman = {beranda, katalog, titip, checkout, konfirmasi, status:cekStatus};
-  try {
-    await (halaman[p] || beranda)(a);
-  } catch (err) {
-    gagal();
-  }
+  (halaman[p] || beranda)(a);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
