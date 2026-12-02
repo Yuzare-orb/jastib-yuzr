@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Saya</title>
+</head>
+<body>
+<h1>Jastib Yuzr</h1>
+<div id="produk"></div>
+<a id="wa" href="#" target="_blank">Pesan via WhatsApp</a>
+<p>Bayar: QRIS / Transfer BCA 1234567890 a.n. Nama</p>
+<script>
+const NOMOR = "628123456789";
+const produk = [
+ {nama:"Produk A", harga:50000},
+ {nama:"Produk B", harga:75000}
+];
+const el = document.getElementById("produk");
+produk.forEach(p=>{
+  const d=document.createElement("div");
+  d.textContent = p.nama + " - Rp" + p.harga.toLocaleString("id-ID");
+  el.appendChild(d);
+});
+document.getElementById("wa").href = "https://wa.me/"+NOMOR+"?text="+encodeURIComponent("Halo, saya mau pesan");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
