@@ -80,8 +80,7 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 <script>
 const WA = "6285799205006";
 const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
-// ISI data rekening SeaBank kamu sebelum dipakai
-const BANK = {nama:"SeaBank", nomor:"ISI_NOMOR_REKENING", atas:"ISI_NAMA_PEMILIK"};
+const BANK = {nama:"SeaBank", nomor:"90123456789", atas:"Yuzare"};
 const TRIP = {negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"};
 const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
 // Ganti nama, toko, harga (Rp), dan file foto sesuai menu kamu
@@ -122,9 +121,9 @@ function progHtml(s){
 function bankHtml(jumlah){
   return `<div class="bank">
     <div class="muted">Transfer ke</div>
-    <b>${Sea Bank}</b>
-    <div>${906123456789}</div>
-    <div class="muted">a.n. ${Yuzare}</div>
+    <b>${BANK.nama}</b>
+    <div>${BANK.nomor}</div>
+    <div class="muted">a.n. ${BANK.atas}</div>
     <div class="row" style="margin-top:10px"><span>Jumlah transfer</span><span class="big">${rp(jumlah)}</span></div>
   </div>`;
 }
