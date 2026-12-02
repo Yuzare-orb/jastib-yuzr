@@ -30,13 +30,13 @@ h2{font-size:1.2rem;font-weight:600;margin-bottom:12px}
 .btn:hover{background:var(--accent-d)}
 .btn.wide{display:block;width:100%;margin-top:16px}
 .btn.ghost{background:#e3ece6;color:var(--accent-d);box-shadow:none}
-.btn.hapus{background:#f3d6d6;color:#8a3b3b;box-shadow:none}
 input,textarea,select{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);margin-top:6px}
 label{display:block;font-size:.9rem;margin-top:14px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.92rem}
 td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#e3ece6;color:var(--accent-d);font-size:.8rem;font-weight:600}
 .demo{display:inline-block;background:#fff3d6;color:#7a5a12;border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600}
+.live{display:inline-block;background:#e3ece6;color:var(--accent-d);border-radius:999px;padding:5px 12px;font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
 .big{font-size:1.5rem;font-weight:700;color:var(--accent-d)}
 .muted{color:var(--muted);font-size:.9rem}
@@ -60,6 +60,8 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 .rate{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
 .rate button{padding:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
 .rate button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.buka{color:var(--accent-d);font-weight:700}
+.tutup{color:#8a3b3b;font-weight:700}
 @media (max-width:600px){h1{font-size:1.5rem}.panel{padding:20px}.rate{gap:4px}.rate button{font-size:.8rem}}
 </style>
 </head>
@@ -78,7 +80,8 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 <script>
 const WA = "6285799205006";
 const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
-const TRIP = {negara:"Jawa Tengah", belanja:"Januari 2027", batas:"20 Desember 2026"};
+// Ubah aktif ke false saat kamu tidak sedang berangkat belanja
+const TRIP = {negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"};
 const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
 // Ganti nama, toko, harga (Rp), dan file foto sesuai menu kamu
 const KATALOG = [
@@ -90,6 +93,7 @@ const KATALOG = [
 ];
 
 const app = document.getElementById("app");
+let jamTimer = null;
 const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const getOrders = () => JSON.parse(localStorage.getItem(KEY) || "{}");
@@ -101,6 +105,11 @@ const sisaDari = o => totalBarang(o) - (o.dpNominal || 0);
 const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.harga != null && (i.status === "Dibeli" || i.status === "Dikirim"));
 const fotoDari = i => i.img || (KATALOG.find(k => k.nama === i.nama) || {}).img || "catatan.png";
 const thumb = i => `<img class="th" src="${fotoDari(i)}" alt="" onerror="this.style.visibility='hidden'">`;
+
+// Tanggal dan jam WIB, tampil real time
+const waktuWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
+const jamWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()).replace(/\./g, ":");
+
 function notFound(){
   app.innerHTML = `<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>`;
 }
@@ -154,10 +163,14 @@ function beranda(){
   <h1>Titip belanja dari Jastib Yuzr</h1>
   <p class="sub">Pilih menu, bayar DP 50%, sisanya dilunasi saat pesanan siap.</p>
   <div class="panel">
-    <span class="demo">Mode demo: pembayaran simulasi</span>
-    <div class="row" style="margin-top:14px"><span class="muted">Trip terbuka</span><b>${TRIP.negara}</b></div>
-    <div class="row"><span class="muted">Tanggal belanja</span><b>${TRIP.belanja}</b></div>
-    <div class="row"><span class="muted">Batas pemesanan</span><b>${TRIP.batas}</b></div>
+    <div class="row">
+      <span class="demo">Mode demo: pembayaran simulasi</span>
+      <span class="${TRIP.aktif ? "buka" : "tutup"}">${TRIP.aktif ? "Sedang berangkat" : "Sedang tidak berangkat"}</span>
+    </div>
+    <div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>${TRIP.negara}</b></div>
+    <div class="row"><span class="muted">Hari dan tanggal</span><b id="hari">${waktuWIB()}</b></div>
+    <div class="row"><span class="muted">Jam sekarang</span><span class="live" id="jam">${jamWIB()} WIB</span></div>
+    <div class="row"><span class="muted">Tujuan belanja</span><b>${TRIP.tujuan}</b></div>
     <div class="strip">${KATALOG.map(p => `<img class="th" src="${p.img}" alt="${esc(p.nama)}">`).join("")}</div>
     <a class="btn wide" href="#titip">Titip sekarang</a>
   </div>
@@ -170,9 +183,14 @@ function beranda(){
   </div>
   <h2 style="margin-top:36px">Pertanyaan umum</h2>
   <details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya dilunasi setelah pesanan siap.</p></details>
-  <details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dibayar setelah pesanan lunas.</p></details>
+  <details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dan boleh dilewati.</p></details>
   <details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan di luar menu. Harganya kami kabari setelah dicek.</p></details>
   <details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>`;
+  jamTimer = setInterval(() => {
+    const j = document.getElementById("jam"), h = document.getElementById("hari");
+    if (j) j.textContent = jamWIB() + " WIB";
+    if (h) h.textContent = waktuWIB();
+  }, 1000);
 }
 
 function katalog(){
@@ -208,12 +226,15 @@ function titip(){
     <label>Nomor WhatsApp<input name="wa" required placeholder="08xxxxxxxxxx" inputmode="tel"></label>
     <label>Alamat pengiriman<textarea name="alamat" rows="3" required></textarea></label>
     <h2 style="margin-top:24px">Pilih menu</h2>
-    <table>${KATALOG.map(p => `
-      <tr>
+    <label>Cari menu<input id="cari" placeholder="Ketik nama menu..."></label>
+    <table id="tabelMenu">${KATALOG.map(p => `
+      <tr data-nama="${esc(p.nama.toLowerCase())}">
         <td><div class="li"><img class="th" src="${p.img}" alt=""><div>${esc(p.nama)}<div class="muted">${rp(p.harga)}</div></div></div></td>
         <td style="width:100px"><input class="qty" type="number" min="0" value="0" name="q${p.id}"></td>
       </tr>`).join("")}
     </table>
+    <div class="row" style="margin-top:16px"><span class="muted">Perkiraan total menu</span><b id="totalForm">${rp(0)}</b></div>
+    <p class="muted">Total akhir bisa berubah jika ada permintaan di luar menu.</p>
     <div class="head" style="margin-top:28px">
       <img class="ic" src="catatan.png" alt="">
       <div><h2 style="margin:0">Catatan tambahan</h2><p class="muted">Tulis permintaan kamu di sini.</p></div>
@@ -223,7 +244,20 @@ function titip(){
     <p class="muted" style="margin-top:8px">Harga permintaan di luar menu ditentukan setelah dicek.</p>
     <button class="btn wide" type="submit">Lanjut ke pembayaran</button>
   </form>`;
-  document.getElementById("f").onsubmit = e => {
+  const f = document.getElementById("f");
+  const hitung = () => {
+    let t = 0;
+    KATALOG.forEach(p => { t += (parseInt(f.querySelector(`[name=q${p.id}]`).value) || 0) * p.harga; });
+    document.getElementById("totalForm").textContent = rp(t);
+  };
+  f.addEventListener("input", hitung);
+  document.getElementById("cari").addEventListener("input", e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#tabelMenu tr").forEach(r => {
+      r.style.display = r.dataset.nama.includes(q) ? "" : "none";
+    });
+  });
+  f.onsubmit = e => {
     e.preventDefault();
     const d = new FormData(e.target);
     const items = [];
@@ -236,7 +270,7 @@ function titip(){
     if (!items.length) { alert("Pilih minimal satu menu atau isi permintaan."); return; }
     const kode = kodeBaru();
     const orders = getOrders();
-    orders[kode] = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), catatan:d.get("catatan") || "", items, tip:0, rating:null, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
+    orders[kode] = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), catatan:d.get("catatan") || "", items, tip:0, tipLewati:false, rating:null, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
     saveOrders(orders);
     location.hash = "#checkout/" + kode;
   };
@@ -360,50 +394,10 @@ function lunasi(kode){
   cekStatus(kode);
 }
 
-function admin(){
-  const os = Object.values(getOrders()).reverse();
-  app.innerHTML = `
-  <h1>Admin</h1>
-  <p class="sub">Hanya untuk demo di perangkat ini. Atur status, harga permintaan di luar menu, dan hapus pesanan.</p>
-  ${os.length ? os.map(o => `
-    <div class="panel">
-      <div class="row"><b>${o.kode}</b><span class="tag">${o.dp}</span></div>
-      <div class="muted">${esc(o.nama)} · ${esc(o.wa)}</div>
-      <div class="muted">${esc(o.alamat)}</div>
-      <div class="muted">Tip: ${o.tip ? rp(o.tip) : "belum ada"} · Rating: ${o.rating ? o.rating + "/10" : "belum ada"}${o.catatan ? " · Catatan: " + esc(o.catatan) : ""}</div>
-      ${o.items.map((i,n) => `
-        <div class="row">
-          <span class="li" style="flex:1">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></span>
-          <select style="width:auto;margin:0" onchange="adminStatus('${o.kode}',${n},this.value)">
-            ${STATUS.map(s => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}
-          </select>
-          ${i.custom ? `<input type="number" style="width:140px;margin:0" placeholder="Harga Rp" value="${i.harga ?? ""}" onchange="adminHarga('${o.kode}',${n},this.value)">` : ""}
-        </div>`).join("")}
-      <button class="btn hapus" style="margin-top:14px" onclick="hapusPesanan('${o.kode}')">Hapus pesanan</button>
-    </div>`).join("") : `<p class="muted">Belum ada pesanan.</p>`}`;
-}
-function adminStatus(kode, n, val){
-  const orders = getOrders();
-  orders[kode].items[n].status = val;
-  saveOrders(orders);
-}
-function adminHarga(kode, n, val){
-  const orders = getOrders();
-  const h = parseInt(val);
-  orders[kode].items[n].harga = isNaN(h) ? null : h;
-  saveOrders(orders);
-}
-function hapusPesanan(kode){
-  if (!confirm("Hapus pesanan " + kode + "?")) return;
-  const orders = getOrders();
-  delete orders[kode];
-  saveOrders(orders);
-  admin();
-}
-
 function route(){
+  if (jamTimer) { clearInterval(jamTimer); jamTimer = null; }
   const [p, a] = (location.hash.slice(1) || "beranda").split("/");
-  const halaman = {beranda, katalog, titip, checkout, konfirmasi, status:cekStatus, admin};
+  const halaman = {beranda, katalog, titip, checkout, konfirmasi, status:cekStatus};
   (halaman[p] || beranda)(a);
   window.scrollTo(0, 0);
 }
