@@ -21,7 +21,7 @@ h2{font-size:1.2rem;font-weight:600;margin-bottom:12px}
 .panel{background:var(--card);border-radius:22px;padding:26px;box-shadow:var(--shadow);margin-top:24px}
 .grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-top:24px;perspective:900px}
 .prod{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transform-style:preserve-3d;transition:transform .25s}
-.prod img{width:100%;display:block;aspect-ratio:1;object-fit:cover}
+.prod img.foto{width:100%;display:block;aspect-ratio:1;object-fit:cover}
 .prod .b{padding:16px}
 .prod .toko{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .prod .nm{font-weight:600;margin-top:4px}
@@ -29,6 +29,8 @@ h2{font-size:1.2rem;font-weight:600;margin-bottom:12px}
 .btn{display:inline-block;border:0;cursor:pointer;text-align:center;text-decoration:none;background:var(--accent);color:#fff;border-radius:14px;padding:12px 20px;font-weight:600;font-size:.95rem;box-shadow:0 8px 18px -8px var(--accent-d);transition:background .2s}
 .btn:hover{background:var(--accent-d)}
 .btn.wide{display:block;width:100%;margin-top:16px}
+.btn.ghost{background:#e3ece6;color:var(--accent-d);box-shadow:none}
+.btn.hapus{background:#f3d6d6;color:#8a3b3b;box-shadow:none}
 input,textarea,select{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);margin-top:6px}
 label{display:block;font-size:.9rem;margin-top:14px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.92rem}
@@ -38,13 +40,23 @@ td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;verti
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
 .big{font-size:1.5rem;font-weight:700;color:var(--accent-d)}
 .muted{color:var(--muted);font-size:.9rem}
+.li{display:flex;gap:12px;align-items:center}
+.th{width:48px;height:48px;border-radius:12px;flex:none;object-fit:cover;box-shadow:var(--shadow)}
+.ic{width:56px;height:56px;border-radius:16px;object-fit:cover;flex:none}
+.head{display:flex;gap:14px;align-items:center}
+.strip{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.strip .th{width:64px;height:64px;border-radius:14px}
 .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px}
 .steps div{background:#fff;border-radius:16px;padding:16px;border:1px solid var(--line)}
 .steps b{color:var(--accent-d)}
+.prog{display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap}
+.prog span{flex:1;min-width:70px;text-align:center;font-size:.78rem;padding:7px 4px;border-radius:999px;background:#e3ece6;color:var(--muted)}
+.prog span.on{background:var(--accent);color:#fff;font-weight:600}
+details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 .qr{width:160px;height:160px;margin:16px auto;border-radius:16px;background:repeating-conic-gradient(#2f3b35 0 25%,#fff 0 50%) 0 0/20px 20px;border:8px solid #fff;box-shadow:var(--shadow)}
-.th{width:44px;height:44px;border-radius:10px;flex:none;object-fit:cover}
-.strip{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
-.strip .th{width:64px;height:64px;border-radius:14px;box-shadow:var(--shadow)}
+.qty{width:90px}
 @media (max-width:600px){h1{font-size:1.5rem}.panel{padding:20px}}
 </style>
 </head>
@@ -62,98 +74,81 @@ td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;verti
 
 <script>
 const WA = "6285799205006";
-const KURS = 120, MARKUP = 0.2, DP_PERSEN = 0.5, KEY = "jastib-demo-orders";
+const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
 const TRIP = {negara:"Jepang", belanja:"Januari 2027", batas:"20 Desember 2026"};
 const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
+// Ganti nama, toko, harga (Rp), dan file foto sesuai menu kamu
 const KATALOG = [
-  {id:1, nama:"Sunscreen gel SPF50", toko:"Drugstore", jpy:980, warna:"#f2d7a8"},
-  {id:2, nama:"Facial wash", toko:"Drugstore", jpy:650, warna:"#bfe0d3"},
-  {id:3, nama:"Sheet mask isi 30", toko:"Drugstore", jpy:1500, warna:"#f5c9c9"},
-  {id:4, nama:"Cokelat matcha box", toko:"Toko oleh-oleh", jpy:1200, warna:"#c9dcb8"},
-  {id:5, nama:"Snack kentang isi 6", toko:"Minimarket", jpy:860, warna:"#f7e3a1"},
-  {id:6, nama:"Bubuk teh hijau 100 g", toko:"Supermarket", jpy:1080, warna:"#b7d8c2"},
-  {id:7, nama:"Kaos basic", toko:"Toko pakaian", jpy:1990, warna:"#c8d3e6"},
-  {id:8, nama:"Jaket ringan", toko:"Toko pakaian", jpy:5990, warna:"#d6cbe6"},
-  {id:9, nama:"Tumbler stainless 500 ml", toko:"Toko peralatan rumah", jpy:2200, warna:"#cfd8dc"},
-  {id:10, nama:"Set alat tulis", toko:"Toko alat tulis", jpy:1320, warna:"#f3c9b5"}
+  {id:1, nama:"Nasi goreng", toko:"Warung nasi", harga:25000, img:"nasi_goreng.jpg"},
+  {id:2, nama:"Bakso", toko:"Warung bakso", harga:20000, img:"bakso.jpg"},
+  {id:3, nama:"Salad segar", toko:"Kedai sehat", harga:35000, img:"salad.jpg"},
+  {id:4, nama:"Seblak", toko:"Warung seblak", harga:18000, img:"seblak.png"},
+  {id:5, nama:"Mie pedas", toko:"Kedai mie", harga:22000, img:"mie.jpeg"}
 ];
-
-const IKON = {
-  1:'<rect x="132" y="92" width="36" height="128" rx="10" fill="#fff"/><rect x="138" y="78" width="24" height="16" rx="4" fill="#2f3b35"/>',
-  2:'<rect x="118" y="130" width="64" height="90" rx="20" fill="#fff"/><rect x="142" y="100" width="16" height="32" rx="4" fill="#2f3b35"/>',
-  3:'<ellipse cx="150" cy="150" rx="62" ry="76" fill="#fff"/><circle cx="130" cy="140" r="6" fill="#2f3b35" opacity=".4"/><circle cx="170" cy="140" r="6" fill="#2f3b35" opacity=".4"/>',
-  4:'<rect x="104" y="112" width="92" height="72" rx="8" fill="#fff"/><rect x="142" y="112" width="16" height="72" fill="#2f3b35" opacity=".35"/>',
-  5:'<polygon points="112,92 188,92 186,108 114,108" fill="#2f3b35" opacity=".35"/><rect x="114" y="108" width="72" height="118" rx="8" fill="#fff"/>',
-  6:'<rect x="112" y="122" width="76" height="104" rx="16" fill="#fff"/><rect x="108" y="100" width="84" height="26" rx="7" fill="#2f3b35"/>',
-  7:'<polygon points="120,110 90,135 105,160 125,150 125,215 175,215 175,150 195,160 210,135 180,110 165,120 135,120" fill="#fff"/>',
-  8:'<polygon points="120,110 90,135 90,205 125,215 125,150 175,150 175,215 210,205 210,135 180,110 165,120 135,120" fill="#fff"/><line x1="150" y1="120" x2="150" y2="215" stroke="#2f3b35" stroke-opacity=".35" stroke-width="3"/>',
-  9:'<rect x="130" y="100" width="40" height="124" rx="12" fill="#fff"/><rect x="127" y="86" width="46" height="16" rx="5" fill="#2f3b35"/>',
-  10:'<g transform="rotate(35 150 150)"><rect x="140" y="80" width="20" height="140" rx="4" fill="#fff"/><polygon points="140,220 160,220 150,240" fill="#2f3b35"/></g>'
-};
 
 const app = document.getElementById("app");
 const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
-const hargaJual = jpy => Math.ceil(jpy * KURS * (1 + MARKUP) / 1000) * 1000;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const getOrders = () => JSON.parse(localStorage.getItem(KEY) || "{}");
 const saveOrders = o => localStorage.setItem(KEY, JSON.stringify(o));
 const kodeBaru = () => "JY" + Math.random().toString(36).slice(2,7).toUpperCase();
 const totalBarang = o => o.items.reduce((s,i) => s + (i.harga != null ? i.harga * i.jumlah : 0), 0);
-const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.status === "Dibeli" || i.status === "Dikirim");
-
-function gambar(p, teks = true){
-  const shape = IKON[p.id] || '<circle cx="150" cy="150" r="50" fill="#fff"/><text x="150" y="162" font-size="48" text-anchor="middle" fill="#2f3b35">?</text>';
-  const label = teks ? `<text x="150" y="278" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle" fill="#2f3b35">${esc(p.nama)}</text>` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${p.warna}"/><circle cx="150" cy="150" r="110" fill="#fff" opacity=".18"/>${shape}${label}</svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-}
-const thumb = nama => {
-  const p = KATALOG.find(k => k.nama === nama) || {id:0, nama, warna:"#e6e9e7"};
-  return `<img class="th" src="${gambar(p, false)}" alt="">`;
-};
+const dpDari = o => Math.round(totalBarang(o) * DP_PERSEN);
+const sisaDari = o => totalBarang(o) - (o.dpNominal || 0) + (o.tip || 0);
+const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.harga != null && (i.status === "Dibeli" || i.status === "Dikirim"));
+const fotoDari = i => i.img || (KATALOG.find(k => k.nama === i.nama) || {}).img || "catatan.png";
+const thumb = i => `<img class="th" src="${fotoDari(i)}" alt="" onerror="this.style.visibility='hidden'">`;
 function notFound(){
   app.innerHTML = `<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>`;
 }
 function lineHtml(i){
-  return `<div class="row"><span style="display:flex;gap:10px;align-items:center">${thumb(i.nama)}${esc(i.nama)} × ${i.jumlah}</span><b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b></div>`;
+  return `<div class="row"><span class="li">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></span><b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b></div>`;
+}
+function progHtml(s){
+  return `<div class="prog">${STATUS.map(x => `<span class="${x === s ? "on" : ""}">${x}</span>`).join("")}</div>`;
 }
 
 function beranda(){
   app.innerHTML = `
-  <h1>Titip belanja dari ${TRIP.negara}</h1>
-  <p class="sub">Pilih barang, bayar DP 50%, sisanya dilunasi setelah barang dibeli.</p>
+  <h1>Titip belanja dari Jastib Yuzr</h1>
+  <p class="sub">Pilih menu, bayar DP 50%, sisanya dilunasi saat pesanan siap.</p>
   <div class="panel">
     <span class="demo">Mode demo: pembayaran simulasi</span>
-    <div class="row" style="margin-top:14px"><span class="muted">Negara tujuan</span><b>${TRIP.negara}</b></div>
+    <div class="row" style="margin-top:14px"><span class="muted">Trip terbuka</span><b>${TRIP.negara}</b></div>
     <div class="row"><span class="muted">Tanggal belanja</span><b>${TRIP.belanja}</b></div>
     <div class="row"><span class="muted">Batas pemesanan</span><b>${TRIP.batas}</b></div>
-    <div class="strip">${KATALOG.slice(0,5).map(p => `<img class="th" src="${gambar(p,false)}" alt="">`).join("")}</div>
+    <div class="strip">${KATALOG.map(p => `<img class="th" src="${p.img}" alt="${esc(p.nama)}">`).join("")}</div>
     <a class="btn wide" href="#titip">Titip sekarang</a>
   </div>
   <h2 style="margin-top:36px">Cara titip</h2>
   <div class="steps">
-    <div><b>1. Pilih</b><p class="muted">Pilih dari katalog atau tulis permintaan lain.</p></div>
-    <div><b>2. Bayar DP</b><p class="muted">DP 50% dari total barang katalog.</p></div>
-    <div><b>3. Dibeli</b><p class="muted">Kami cari dan beli barang saat belanja.</p></div>
-    <div><b>4. Lunas</b><p class="muted">Sisa dibayar setelah barang dibeli atau dikirim.</p></div>
-  </div>`;
+    <div><b>1. Pilih</b><p class="muted">Pilih menu dan tulis catatan tambahan.</p></div>
+    <div><b>2. Tip</b><p class="muted">Isi tip untuk kami, minimal Rp 500.</p></div>
+    <div><b>3. Bayar DP</b><p class="muted">DP 50% dari total menu.</p></div>
+    <div><b>4. Lunas</b><p class="muted">Sisa dan tip dibayar setelah pesanan siap.</p></div>
+  </div>
+  <h2 style="margin-top:36px">Pertanyaan umum</h2>
+  <details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya plus tip dilunasi setelah pesanan siap.</p></details>
+  <details><summary>Apa itu tip?</summary><p>Tip untuk kami sebagai jasa titip. Minimal Rp 500, kamu yang tentukan nominalnya.</p></details>
+  <details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan tambahan. Harganya kami kabari setelah dicek.</p></details>
+  <details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>`;
 }
 
 function katalog(){
   app.innerHTML = `
   <h1>Katalog</h1>
-  <p class="sub">Harga sudah termasuk kurs dan biaya layanan.</p>
+  <p class="sub">Harga sudah termasuk biaya layanan. Tip dihitung terpisah.</p>
   <div class="grid">${KATALOG.map(p => `
     <div class="prod">
-      <img src="${gambar(p)}" alt="${esc(p.nama)}">
+      <img class="foto" src="${p.img}" alt="${esc(p.nama)}">
       <div class="b">
         <div class="toko">${esc(p.toko)}</div>
         <div class="nm">${esc(p.nama)}</div>
-        <div class="hg">${rp(hargaJual(p.jpy))}</div>
+        <div class="hg">${rp(p.harga)}</div>
       </div>
     </div>`).join("")}
   </div>
-  <a class="btn" href="#titip" style="margin-top:28px">Titip barang</a>`;
+  <a class="btn" href="#titip" style="margin-top:28px">Titip sekarang</a>`;
   document.querySelectorAll(".prod").forEach(c => {
     c.onmousemove = e => {
       const r = c.getBoundingClientRect();
@@ -166,38 +161,45 @@ function katalog(){
 function titip(){
   app.innerHTML = `
   <h1>Form titip</h1>
-  <p class="sub">Isi data, pilih jumlah, lalu lanjut ke pembayaran DP.</p>
+  <p class="sub">Isi data, pilih menu, lalu lanjut ke pembayaran DP.</p>
   <form id="f" class="panel">
     <label>Nama<input name="nama" required></label>
     <label>Nomor WhatsApp<input name="wa" required placeholder="08xxxxxxxxxx" inputmode="tel"></label>
     <label>Alamat pengiriman<textarea name="alamat" rows="3" required></textarea></label>
-    <h2 style="margin-top:24px">Pilih dari katalog</h2>
+    <h2 style="margin-top:24px">Pilih menu</h2>
     <table>${KATALOG.map(p => `
       <tr>
-        <td>${esc(p.nama)}<div class="muted">${rp(hargaJual(p.jpy))}</div></td>
-        <td style="width:90px"><input type="number" min="0" value="0" name="q${p.id}"></td>
+        <td><div class="li"><img class="th" src="${p.img}" alt=""><div>${esc(p.nama)}<div class="muted">${rp(p.harga)}</div></div></div></td>
+        <td style="width:100px"><input class="qty" type="number" min="0" value="0" name="q${p.id}"></td>
       </tr>`).join("")}
     </table>
-    <label>Permintaan di luar katalog (satu baris satu item)
-      <textarea name="custom" rows="3" placeholder="Contoh: Parfum X 50 ml"></textarea>
-    </label>
-    <p class="muted" style="margin-top:8px">Harga item di luar katalog ditentukan setelah dicek.</p>
+    <div class="head" style="margin-top:28px">
+      <img class="ic" src="catatan.png" alt="">
+      <div><h2 style="margin:0">Catatan tambahan</h2><p class="muted">Tulis permintaan kamu di sini.</p></div>
+    </div>
+    <label>Catatan umum<textarea name="catatan" rows="2" placeholder="Contoh: extra sambal, tanpa bawang"></textarea></label>
+    <label>Permintaan di luar menu (satu baris satu item)<textarea name="custom" rows="3" placeholder="Contoh: Parfum X 50 ml"></textarea></label>
+    <p class="muted" style="margin-top:8px">Harga permintaan di luar menu ditentukan setelah dicek.</p>
+    <label>Tip untuk kami (minimal Rp 500)<input name="tip" type="number" min="500" step="500" value="500" required></label>
+    <p class="muted" style="margin-top:6px">Tip dibayar bersama pelunasan.</p>
     <button class="btn wide" type="submit">Lanjut ke pembayaran</button>
   </form>`;
   document.getElementById("f").onsubmit = e => {
     e.preventDefault();
     const d = new FormData(e.target);
+    const tip = parseInt(d.get("tip"));
+    if (!(tip >= TIP_MIN)) { alert("Tip minimal Rp 500."); return; }
     const items = [];
     KATALOG.forEach(p => {
       const j = parseInt(d.get("q" + p.id)) || 0;
-      if (j > 0) items.push({nama:p.nama, toko:p.toko, jumlah:j, harga:hargaJual(p.jpy), status:"Dicari", custom:false});
+      if (j > 0) items.push({nama:p.nama, toko:p.toko, img:p.img, jumlah:j, harga:p.harga, status:"Dicari", custom:false});
     });
     String(d.get("custom") || "").split("\n").map(s => s.trim()).filter(Boolean)
-      .forEach(s => items.push({nama:s, toko:"Di luar katalog", jumlah:1, harga:null, status:"Dicari", custom:true}));
-    if (!items.length) { alert("Pilih minimal satu barang atau isi permintaan."); return; }
+      .forEach(s => items.push({nama:s, toko:"Di luar menu", img:"catatan.png", jumlah:1, harga:null, status:"Dicari", custom:true}));
+    if (!items.length) { alert("Pilih minimal satu menu atau isi permintaan."); return; }
     const kode = kodeBaru();
     const orders = getOrders();
-    orders[kode] = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), items, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
+    orders[kode] = {kode, nama:d.get("nama"), wa:d.get("wa"), alamat:d.get("alamat"), catatan:d.get("catatan") || "", items, tip, dp:"Menunggu DP", dpNominal:0, dibuat:new Date().toISOString()};
     saveOrders(orders);
     location.hash = "#checkout/" + kode;
   };
@@ -208,17 +210,16 @@ function checkout(kode){
   if (!o) return notFound();
   if (o.dp !== "Menunggu DP") { location.hash = "#konfirmasi/" + kode; return; }
   const t = totalBarang(o);
-  const dp = Math.round(t * DP_PERSEN);
-  const adaCustom = o.items.some(i => i.custom);
   app.innerHTML = `
   <h1>Checkout</h1>
   <p class="sub"><span class="demo">Mode demo: pembayaran simulasi</span></p>
   <div class="panel">
     <h2>Ringkasan</h2>
     ${o.items.map(lineHtml).join("")}
-    <div class="row" style="margin-top:12px"><span>Total barang</span><b>${rp(t)}</b></div>
-    <div class="row"><span>DP 50%</span><span class="big">${rp(dp)}</span></div>
-    ${adaCustom ? `<p class="muted">Item di luar katalog belum punya harga. Ditambahkan setelah dicek.</p>` : ""}
+    <div class="row" style="margin-top:12px"><span>Total menu</span><b>${rp(t)}</b></div>
+    <div class="row"><span>DP 50% (dibayar sekarang)</span><span class="big">${rp(dpDari(o))}</span></div>
+    <div class="row"><span>Tip (dibayar saat pelunasan)</span><b>${rp(o.tip)}</b></div>
+    ${o.items.some(i => i.harga == null) ? `<p class="muted">Permintaan di luar menu belum ada harga. Ditambahkan setelah dicek.</p>` : ""}
   </div>
   <div class="panel">
     <h2>Metode pembayaran</h2>
@@ -229,7 +230,7 @@ function checkout(kode){
     </select>
     <div class="qr"></div>
     <p class="muted" style="text-align:center">Pembayaran simulasi. Tidak ada uang yang berpindah.</p>
-    <button class="btn wide" onclick="bayarDP('${kode}')">Bayar sekarang</button>
+    <button class="btn wide" onclick="bayarDP('${kode}')">Bayar DP sekarang</button>
   </div>`;
 }
 
@@ -237,7 +238,7 @@ function bayarDP(kode){
   const orders = getOrders();
   const o = orders[kode];
   if (!o) return notFound();
-  o.dpNominal = Math.round(totalBarang(o) * DP_PERSEN);
+  o.dpNominal = dpDari(o);
   o.dp = "DP dibayar";
   saveOrders(orders);
   location.hash = "#konfirmasi/" + kode;
@@ -246,21 +247,24 @@ function bayarDP(kode){
 function konfirmasi(kode){
   const o = getOrders()[kode];
   if (!o) return notFound();
-  const pesan = `Halo, saya sudah titip. Kode pesanan: ${kode}. Nama: ${o.nama}.`;
+  const pesan = `Halo, saya sudah titip. Kode pesanan: ${kode}. Nama: ${o.nama}. Tip: ${rp(o.tip)}.${o.catatan ? " Catatan: " + o.catatan : ""}`;
   app.innerHTML = `
   <h1>Titipan kamu sudah masuk</h1>
   <p class="sub">Simpan kode ini untuk cek status.</p>
   <div class="panel" style="text-align:center">
     <div class="muted">Kode pesanan</div>
     <div class="big" style="font-size:2rem;letter-spacing:.08em">${kode}</div>
+    <button class="btn ghost" style="margin-top:12px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${kode}');alert('Kode disalin')">Salin kode</button>
   </div>
   <div class="panel">
     <h2>Ringkasan</h2>
     ${o.items.map(lineHtml).join("")}
+    <div class="row" style="margin-top:12px"><span>Tip</span><b>${rp(o.tip)}</b></div>
+    ${o.catatan ? `<div class="muted" style="margin-top:8px">Catatan: ${esc(o.catatan)}</div>` : ""}
     <div class="row" style="margin-top:12px"><span>Status pembayaran</span><span class="tag">${o.dp}</span></div>
   </div>
   <a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(pesan)}">Kirim konfirmasi via WhatsApp</a>
-  <a class="btn wide" href="#status/${kode}" style="background:#e3ece6;color:var(--accent-d);box-shadow:none">Cek status</a>`;
+  <a class="btn wide ghost" href="#status/${kode}">Cek status</a>`;
 }
 
 function cekStatus(kode){
@@ -280,31 +284,32 @@ function cekStatus(kode){
   }
   const o = getOrders()[kode];
   if (!o) return notFound();
-  const t = totalBarang(o);
-  const sisa = t - (o.dpNominal || 0);
   let aksi = "";
   if (o.dp === "Menunggu DP") {
     aksi = `<a class="btn wide" href="#checkout/${kode}">Bayar DP</a>`;
   } else if (o.dp === "DP dibayar") {
     aksi = bisaLunas(o)
-      ? `<div class="row"><span>Sisa pembayaran</span><span class="big">${rp(sisa)}</span></div>
+      ? `<div class="row"><span>Sisa pembayaran (termasuk tip)</span><span class="big">${rp(sisaDari(o))}</span></div>
          <button class="btn wide" onclick="lunasi('${kode}')">Lunasi sekarang</button>
          <p class="muted" style="margin-top:8px">Pembayaran simulasi.</p>`
-      : `<p class="muted">Sisa pembayaran ${rp(sisa)} dilunasi setelah semua barang Dibeli atau Dikirim.</p>`;
+      : `<p class="muted">Sisa pembayaran ${rp(sisaDari(o))} (termasuk tip) dilunasi setelah semua item Dibeli atau Dikirim.</p>`;
   } else {
     aksi = `<p>Pesanan sudah lunas. Terima kasih!</p>`;
   }
+  const aktif = o.items.reduce((m, i) => Math.max(m, STATUS.indexOf(i.status)), 0);
   app.innerHTML = `
   <h1>Status ${kode}</h1>
+  ${progHtml(STATUS[aktif])}
   <div class="panel">
     <div class="row"><span>Pembayaran</span><span class="tag">${o.dp}</span></div>
     <table>${o.items.map(i => `
       <tr>
-        <td style="display:flex;gap:10px;align-items:center">${thumb(i.nama)}<span>${esc(i.nama)} × ${i.jumlah}</span></td>
+        <td><div class="li">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></div></td>
         <td>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</td>
         <td><span class="tag">${i.status}</span></td>
       </tr>`).join("")}
     </table>
+    <div class="row" style="margin-top:12px"><span>Tip</span><b>${rp(o.tip)}</b></div>
   </div>
   <div class="panel">${aksi}</div>`;
 }
@@ -321,19 +326,22 @@ function admin(){
   const os = Object.values(getOrders()).reverse();
   app.innerHTML = `
   <h1>Admin</h1>
-  <p class="sub">Hanya untuk demo di perangkat ini. Atur status dan harga item di luar katalog.</p>
+  <p class="sub">Hanya untuk demo di perangkat ini. Atur status, harga permintaan di luar menu, dan hapus pesanan.</p>
   ${os.length ? os.map(o => `
     <div class="panel">
       <div class="row"><b>${o.kode}</b><span class="tag">${o.dp}</span></div>
       <div class="muted">${esc(o.nama)} · ${esc(o.wa)}</div>
+      <div class="muted">${esc(o.alamat)}</div>
+      <div class="muted">Tip: ${rp(o.tip)}${o.catatan ? " · Catatan: " + esc(o.catatan) : ""}</div>
       ${o.items.map((i,n) => `
         <div class="row">
-          <span style="flex:1;display:flex;gap:10px;align-items:center">${thumb(i.nama)}${esc(i.nama)} × ${i.jumlah}</span>
+          <span class="li" style="flex:1">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></span>
           <select style="width:auto;margin:0" onchange="adminStatus('${o.kode}',${n},this.value)">
             ${STATUS.map(s => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}
           </select>
           ${i.custom ? `<input type="number" style="width:140px;margin:0" placeholder="Harga Rp" value="${i.harga ?? ""}" onchange="adminHarga('${o.kode}',${n},this.value)">` : ""}
         </div>`).join("")}
+      <button class="btn hapus" style="margin-top:14px" onclick="hapusPesanan('${o.kode}')">Hapus pesanan</button>
     </div>`).join("") : `<p class="muted">Belum ada pesanan.</p>`}`;
 }
 function adminStatus(kode, n, val){
@@ -346,6 +354,13 @@ function adminHarga(kode, n, val){
   const h = parseInt(val);
   orders[kode].items[n].harga = isNaN(h) ? null : h;
   saveOrders(orders);
+}
+function hapusPesanan(kode){
+  if (!confirm("Hapus pesanan " + kode + "?")) return;
+  const orders = getOrders();
+  delete orders[kode];
+  saveOrders(orders);
+  admin();
 }
 
 function route(){
