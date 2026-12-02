@@ -41,8 +41,6 @@ td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;verti
 .muted{color:var(--muted);font-size:.9rem}
 .li{display:flex;gap:12px;align-items:center}
 .th{width:48px;height:48px;border-radius:12px;flex:none;object-fit:cover;box-shadow:var(--shadow)}
-.ic{width:56px;height:56px;border-radius:16px;object-fit:cover;flex:none}
-.head{display:flex;gap:14px;align-items:center}
 .strip{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
 .strip .th{width:64px;height:64px;border-radius:14px}
 .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px}
@@ -59,7 +57,6 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 .qty{width:90px}
 .rate{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
 .rate button{padding:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
-.rate button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .buka{color:var(--accent-d);font-weight:700}
 .tutup{color:#8a3b3b;font-weight:700}
 @media (max-width:600px){h1{font-size:1.5rem}.panel{padding:20px}.rate{gap:4px}.rate button{font-size:.8rem}}
@@ -78,19 +75,23 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 <main id="app"></main>
 
 <script>
-const WA = "6285799205006";
+// Data default. Diubah lewat tab Pengaturan di admin.html
+const DEFAULT = {
+  wa:"6285799205006",
+  bank:{nama:"SeaBank", nomor:"90123456789", atas:"Yuzare"},
+  trip:{negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"},
+  katalog:[
+    {id:1, nama:"Nasi goreng", toko:"Warung nasi", harga:25000, img:"nasi_goreng.jpg"},
+    {id:2, nama:"Bakso", toko:"Warung bakso", harga:20000, img:"bakso.jpg"},
+    {id:3, nama:"Salad segar", toko:"Kedai sehat", harga:35000, img:"salad.jpg"},
+    {id:4, nama:"Seblak", toko:"Warung seblak", harga:18000, img:"seblak.png"},
+    {id:5, nama:"Mie pedas", toko:"Kedai mie", harga:22000, img:"mie.jpeg"}
+  ]
+};
+const SET = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem("jastib-settings") || "{}"));
+const WA = SET.wa, BANK = SET.bank, TRIP = SET.trip, KATALOG = SET.katalog;
 const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
-const BANK = {nama:"SeaBank", nomor:"90123456789", atas:"Yuzare"};
-const TRIP = {negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"};
 const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
-// Ganti nama, toko, harga (Rp), dan file foto sesuai menu kamu
-const KATALOG = [
-  {id:1, nama:"Nasi goreng", toko:"Warung nasi", harga:25000, img:"nasi_goreng.jpg"},
-  {id:2, nama:"Bakso", toko:"Warung bakso", harga:20000, img:"bakso.jpg"},
-  {id:3, nama:"Salad segar", toko:"Kedai sehat", harga:35000, img:"salad.jpg"},
-  {id:4, nama:"Seblak", toko:"Warung seblak", harga:18000, img:"seblak.png"},
-  {id:5, nama:"Mie pedas", toko:"Kedai mie", harga:22000, img:"mie.jpeg"}
-];
 
 const app = document.getElementById("app");
 let jamTimer = null;
@@ -103,9 +104,8 @@ const totalBarang = o => o.items.reduce((s,i) => s + (i.harga != null ? i.harga 
 const dpDari = o => Math.round(totalBarang(o) * DP_PERSEN);
 const sisaDari = o => totalBarang(o) - (o.dpNominal || 0);
 const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.harga != null && (i.status === "Dibeli" || i.status === "Dikirim"));
-const fotoDari = i => i.img || (KATALOG.find(k => k.nama === i.nama) || {}).img || "catatan.png";
+const fotoDari = i => i.img || "catatan.png";
 const thumb = i => '<img class="th" src="' + fotoDari(i) + '" alt="" onerror="this.style.visibility=\'hidden\'">';
-
 const waktuWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
 const jamWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()).replace(/\./g, ":");
 
@@ -122,9 +122,9 @@ function progHtml(s){
 function bankHtml(jumlah){
   return '<div class="bank">' +
     '<div class="muted">Transfer ke</div>' +
-    '<b>' + BANK.nama + '</b>' +
-    '<div>' + BANK.nomor + '</div>' +
-    '<div class="muted">a.n. ' + BANK.atas + '</div>' +
+    '<b>' + esc(BANK.nama) + '</b>' +
+    '<div>' + esc(BANK.nomor) + '</div>' +
+    '<div class="muted">a.n. ' + esc(BANK.atas) + '</div>' +
     '<div class="row" style="margin-top:10px"><span>Jumlah transfer</span><span class="big">' + rp(jumlah) + '</span></div>' +
     '</div>';
 }
@@ -168,30 +168,30 @@ function lewatiTip(kode){
 }
 
 function beranda(){
-  const strip = KATALOG.map(p => '<img class="th" src="' + p.img + '" alt="' + esc(p.nama) + '">').join("");
+  const strip = KATALOG.map(p => '<img class="th" src="' + fotoDari(p) + '" alt="' + esc(p.nama) + '">').join("");
   app.innerHTML =
   '<h1>Titip belanja dari Jastib Yuzr</h1>' +
   '<p class="sub">Pilih menu, bayar DP 50%, sisanya dilunasi saat pesanan siap.</p>' +
   '<div class="panel">' +
     '<div class="row"><span class="muted">Status keberangkatan</span>' +
     '<span class="' + (TRIP.aktif ? "buka" : "tutup") + '">' + (TRIP.aktif ? "Sedang berangkat" : "Sedang tidak berangkat") + '</span></div>' +
-    '<div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>' + TRIP.negara + '</b></div>' +
+    '<div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>' + esc(TRIP.negara) + '</b></div>' +
     '<div class="row"><span class="muted">Hari dan tanggal</span><b id="hari">' + waktuWIB() + '</b></div>' +
     '<div class="row"><span class="muted">Jam sekarang</span><span class="live" id="jam">' + jamWIB() + ' WIB</span></div>' +
-    '<div class="row"><span class="muted">Tujuan belanja</span><b>' + TRIP.tujuan + '</b></div>' +
+    '<div class="row"><span class="muted">Tujuan belanja</span><b>' + esc(TRIP.tujuan) + '</b></div>' +
     '<div class="strip">' + strip + '</div>' +
     '<a class="btn wide" href="#titip">Titip sekarang</a>' +
   '</div>' +
   '<h2 style="margin-top:36px">Cara titip</h2>' +
   '<div class="steps">' +
     '<div><b>1. Pilih</b><p class="muted">Pilih menu dan tulis catatan tambahan.</p></div>' +
-    '<div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer SeaBank.</p></div>' +
+    '<div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer ' + esc(BANK.nama) + '.</p></div>' +
     '<div><b>3. Lunas</b><p class="muted">Sisa dibayar saat pesanan siap.</p></div>' +
     '<div><b>4. Tip</b><p class="muted">Tip opsional setelah lunas, minimal Rp 500.</p></div>' +
   '</div>' +
   '<h2 style="margin-top:36px">Pertanyaan umum</h2>' +
   '<details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya dilunasi setelah pesanan siap.</p></details>' +
-  '<details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening SeaBank yang tertera saat checkout.</p></details>' +
+  '<details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening ' + esc(BANK.nama) + ' yang tertera saat checkout.</p></details>' +
   '<details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dan boleh dilewati.</p></details>' +
   '<details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan di luar menu. Harganya kami kabari setelah dicek.</p></details>' +
   '<details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>';
@@ -205,7 +205,7 @@ function beranda(){
 function katalog(){
   const kartu = KATALOG.map(p =>
     '<div class="prod">' +
-      '<img class="foto" src="' + p.img + '" alt="' + esc(p.nama) + '">' +
+      '<img class="foto" src="' + fotoDari(p) + '" alt="' + esc(p.nama) + '">' +
       '<div class="b">' +
         '<div class="toko">' + esc(p.toko) + '</div>' +
         '<div class="nm">' + esc(p.nama) + '</div>' +
@@ -229,7 +229,7 @@ function katalog(){
 function titip(){
   const baris = KATALOG.map(p =>
     '<tr data-nama="' + esc(p.nama.toLowerCase()) + '">' +
-      '<td><div class="li"><img class="th" src="' + p.img + '" alt=""><div>' + esc(p.nama) + '<div class="muted">' + rp(p.harga) + '</div></div></div></td>' +
+      '<td><div class="li"><img class="th" src="' + fotoDari(p) + '" alt=""><div>' + esc(p.nama) + '<div class="muted">' + rp(p.harga) + '</div></div></div></td>' +
       '<td style="width:100px"><input class="qty" type="number" min="0" value="0" name="q' + p.id + '"></td>' +
     '</tr>').join("");
   app.innerHTML =
@@ -272,7 +272,7 @@ function titip(){
     const items = [];
     KATALOG.forEach(p => {
       const j = parseInt(d.get("q" + p.id)) || 0;
-      if (j > 0) items.push({nama:p.nama, toko:p.toko, img:p.img, jumlah:j, harga:p.harga, status:"Dicari", custom:false});
+      if (j > 0) items.push({nama:p.nama, toko:p.toko, img:fotoDari(p), jumlah:j, harga:p.harga, status:"Dicari", custom:false});
     });
     String(d.get("custom") || "").split("\n").map(s => s.trim()).filter(Boolean)
       .forEach(s => items.push({nama:s, toko:"Di luar menu", img:"catatan.png", jumlah:1, harga:null, status:"Dicari", custom:true}));
@@ -290,13 +290,12 @@ function checkout(kode){
   if (!o) return notFound();
   if (o.dp !== "Menunggu DP") { location.hash = "#konfirmasi/" + kode; return; }
   const t = totalBarang(o);
-  const ada = o.items.map(lineHtml).join("");
   const adaNull = o.items.some(i => i.harga == null) ? '<p class="muted">Permintaan di luar menu belum ada harga. Ditambahkan setelah dicek.</p>' : "";
   app.innerHTML =
   '<h1>Checkout</h1>' +
   '<p class="sub">Bayar DP untuk memulai pesanan.</p>' +
   '<div class="panel">' +
-    '<h2>Ringkasan</h2>' + ada +
+    '<h2>Ringkasan</h2>' + o.items.map(lineHtml).join("") +
     '<div class="row" style="margin-top:12px"><span>Total menu</span><b>' + rp(t) + '</b></div>' +
     '<div class="row"><span>DP 50% (dibayar sekarang)</span><span class="big">' + rp(dpDari(o)) + '</span></div>' +
     '<div class="row"><span>Sisa 50% (dibayar saat pesanan siap)</span><b>' + rp(t - dpDari(o)) + '</b></div>' +
@@ -394,7 +393,7 @@ function lunasi(kode){
   if (!orders[kode]) return notFound();
   orders[kode].dp = "Lunas";
   saveOrders(orders);
-  cekStatus(kode);
+  route();
 }
 
 function route(){
