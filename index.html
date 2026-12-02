@@ -104,33 +104,34 @@ const dpDari = o => Math.round(totalBarang(o) * DP_PERSEN);
 const sisaDari = o => totalBarang(o) - (o.dpNominal || 0);
 const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.harga != null && (i.status === "Dibeli" || i.status === "Dikirim"));
 const fotoDari = i => i.img || (KATALOG.find(k => k.nama === i.nama) || {}).img || "catatan.png";
-const thumb = i => `<img class="th" src="${fotoDari(i)}" alt="" onerror="this.style.visibility='hidden'">`;
+const thumb = i => '<img class="th" src="' + fotoDari(i) + '" alt="" onerror="this.style.visibility=\'hidden\'">';
 
 const waktuWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
 const jamWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()).replace(/\./g, ":");
 
 function notFound(){
-  app.innerHTML = `<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>`;
+  app.innerHTML = '<h1>Pesanan tidak ditemukan</h1><p class="muted">Cek kode lagi. Pesanan hanya tersimpan di perangkat tempat dibuat.</p>';
 }
 function lineHtml(i){
-  return `<div class="row"><span class="li">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></span><b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b></div>`;
+  const harga = i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>';
+  return '<div class="row"><span class="li">' + thumb(i) + '<span>' + esc(i.nama) + ' × ' + i.jumlah + '</span></span><b>' + harga + '</b></div>';
 }
 function progHtml(s){
-  return `<div class="prog">${STATUS.map(x => `<span class="${x === s ? "on" : ""}">${x}</span>`).join("")}</div>`;
+  return '<div class="prog">' + STATUS.map(x => '<span class="' + (x === s ? "on" : "") + '">' + x + '</span>').join("") + '</div>';
 }
 function bankHtml(jumlah){
-  return `<div class="bank">
-    <div class="muted">Transfer ke</div>
-    <b>${BANK.nama}</b>
-    <div>${BANK.nomor}</div>
-    <div class="muted">a.n. ${BANK.atas}</div>
-    <div class="row" style="margin-top:10px"><span>Jumlah transfer</span><span class="big">${rp(jumlah)}</span></div>
-  </div>`;
+  return '<div class="bank">' +
+    '<div class="muted">Transfer ke</div>' +
+    '<b>' + BANK.nama + '</b>' +
+    '<div>' + BANK.nomor + '</div>' +
+    '<div class="muted">a.n. ' + BANK.atas + '</div>' +
+    '<div class="row" style="margin-top:10px"><span>Jumlah transfer</span><span class="big">' + rp(jumlah) + '</span></div>' +
+    '</div>';
 }
 function ratingHtml(o){
-  if (o.rating) return `<h2>Rating kamu</h2><div class="row"><span>Pelayanan</span><b>${o.rating}/10</b></div><p class="muted">Terima kasih!</p>`;
-  const tombol = Array.from({length:10}, (_, k) => `<button onclick="beriRating('${o.kode}',${k+1})">${k+1}</button>`).join("");
-  return `<h2>Beri rating (1-10)</h2><p class="muted">Seberapa puas kamu dengan pesanan ini?</p><div class="rate">${tombol}</div>`;
+  if (o.rating) return '<h2>Rating kamu</h2><div class="row"><span>Pelayanan</span><b>' + o.rating + '/10</b></div><p class="muted">Terima kasih!</p>';
+  const tombol = Array.from({length:10}, (_, k) => '<button onclick="beriRating(\'' + o.kode + '\',' + (k+1) + ')">' + (k+1) + '</button>').join("");
+  return '<h2>Beri rating (1-10)</h2><p class="muted">Seberapa puas kamu dengan pesanan ini?</p><div class="rate">' + tombol + '</div>';
 }
 function beriRating(kode, n){
   const os = getOrders();
@@ -140,12 +141,12 @@ function beriRating(kode, n){
   route();
 }
 function tipHtml(o){
-  if (o.tip) return `<h2>Tip kamu</h2><div class="row"><span>Tip</span><b>${rp(o.tip)}</b></div><p class="muted">Terima kasih!</p>`;
-  if (o.tipLewati) return `<h2>Tip</h2><p class="muted">Tidak memberi tip. Terima kasih sudah memakai jasa kami!</p>`;
-  return `<h2>Kasih tip (opsional)</h2><p class="muted">Minimal Rp 500. Boleh dilewati.</p>
-    <input id="tipIn" type="number" min="500" step="500" placeholder="Kosongkan jika tidak mau">
-    <button class="btn wide" onclick="beriTip('${o.kode}')">Kirim tip</button>
-    <button class="btn wide ghost" onclick="lewatiTip('${o.kode}')">Lewati</button>`;
+  if (o.tip) return '<h2>Tip kamu</h2><div class="row"><span>Tip</span><b>' + rp(o.tip) + '</b></div><p class="muted">Terima kasih!</p>';
+  if (o.tipLewati) return '<h2>Tip</h2><p class="muted">Tidak memberi tip. Terima kasih sudah memakai jasa kami!</p>';
+  return '<h2>Kasih tip (opsional)</h2><p class="muted">Minimal Rp 500. Boleh dilewati.</p>' +
+    '<input id="tipIn" type="number" min="500" step="500" placeholder="Kosongkan jika tidak mau">' +
+    '<button class="btn wide" onclick="beriTip(\'' + o.kode + '\')">Kirim tip</button>' +
+    '<button class="btn wide ghost" onclick="lewatiTip(\'' + o.kode + '\')">Lewati</button>';
 }
 function beriTip(kode){
   const raw = document.getElementById("tipIn").value.trim();
@@ -167,34 +168,33 @@ function lewatiTip(kode){
 }
 
 function beranda(){
-  app.innerHTML = `
-  <h1>Titip belanja dari Jastib Yuzr</h1>
-  <p class="sub">Pilih menu, bayar DP 50%, sisanya dilunasi saat pesanan siap.</p>
-  <div class="panel">
-    <div class="row">
-      <span class="muted">Status keberangkatan</span>
-      <span class="${TRIP.aktif ? "buka" : "tutup"}">${TRIP.aktif ? "Sedang berangkat" : "Sedang tidak berangkat"}</span>
-    </div>
-    <div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>${TRIP.negara}</b></div>
-    <div class="row"><span class="muted">Hari dan tanggal</span><b id="hari">${waktuWIB()}</b></div>
-    <div class="row"><span class="muted">Jam sekarang</span><span class="live" id="jam">${jamWIB()} WIB</span></div>
-    <div class="row"><span class="muted">Tujuan belanja</span><b>${TRIP.tujuan}</b></div>
-    <div class="strip">${KATALOG.map(p => `<img class="th" src="${p.img}" alt="${esc(p.nama)}">`).join("")}</div>
-    <a class="btn wide" href="#titip">Titip sekarang</a>
-  </div>
-  <h2 style="margin-top:36px">Cara titip</h2>
-  <div class="steps">
-    <div><b>1. Pilih</b><p class="muted">Pilih menu dan tulis catatan tambahan.</p></div>
-    <div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer SeaBank.</p></div>
-    <div><b>3. Lunas</b><p class="muted">Sisa dibayar saat pesanan siap.</p></div>
-    <div><b>4. Tip</b><p class="muted">Tip opsional setelah lunas, minimal Rp 500.</p></div>
-  </div>
-  <h2 style="margin-top:36px">Pertanyaan umum</h2>
-  <details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya dilunasi setelah pesanan siap.</p></details>
-  <details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening SeaBank yang tertera saat checkout.</p></details>
-  <details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dan boleh dilewati.</p></details>
-  <details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan di luar menu. Harganya kami kabari setelah dicek.</p></details>
-  <details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>`;
+  const strip = KATALOG.map(p => '<img class="th" src="' + p.img + '" alt="' + esc(p.nama) + '">').join("");
+  app.innerHTML =
+  '<h1>Titip belanja dari Jastib Yuzr</h1>' +
+  '<p class="sub">Pilih menu, bayar DP 50%, sisanya dilunasi saat pesanan siap.</p>' +
+  '<div class="panel">' +
+    '<div class="row"><span class="muted">Status keberangkatan</span>' +
+    '<span class="' + (TRIP.aktif ? "buka" : "tutup") + '">' + (TRIP.aktif ? "Sedang berangkat" : "Sedang tidak berangkat") + '</span></div>' +
+    '<div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>' + TRIP.negara + '</b></div>' +
+    '<div class="row"><span class="muted">Hari dan tanggal</span><b id="hari">' + waktuWIB() + '</b></div>' +
+    '<div class="row"><span class="muted">Jam sekarang</span><span class="live" id="jam">' + jamWIB() + ' WIB</span></div>' +
+    '<div class="row"><span class="muted">Tujuan belanja</span><b>' + TRIP.tujuan + '</b></div>' +
+    '<div class="strip">' + strip + '</div>' +
+    '<a class="btn wide" href="#titip">Titip sekarang</a>' +
+  '</div>' +
+  '<h2 style="margin-top:36px">Cara titip</h2>' +
+  '<div class="steps">' +
+    '<div><b>1. Pilih</b><p class="muted">Pilih menu dan tulis catatan tambahan.</p></div>' +
+    '<div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer SeaBank.</p></div>' +
+    '<div><b>3. Lunas</b><p class="muted">Sisa dibayar saat pesanan siap.</p></div>' +
+    '<div><b>4. Tip</b><p class="muted">Tip opsional setelah lunas, minimal Rp 500.</p></div>' +
+  '</div>' +
+  '<h2 style="margin-top:36px">Pertanyaan umum</h2>' +
+  '<details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya dilunasi setelah pesanan siap.</p></details>' +
+  '<details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening SeaBank yang tertera saat checkout.</p></details>' +
+  '<details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dan boleh dilewati.</p></details>' +
+  '<details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan di luar menu. Harganya kami kabari setelah dicek.</p></details>' +
+  '<details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>';
   jamTimer = setInterval(() => {
     const j = document.getElementById("jam"), h = document.getElementById("hari");
     if (j) j.textContent = jamWIB() + " WIB";
@@ -203,60 +203,60 @@ function beranda(){
 }
 
 function katalog(){
-  app.innerHTML = `
-  <h1>Katalog</h1>
-  <p class="sub">Harga sudah termasuk biaya layanan.</p>
-  <div class="grid">${KATALOG.map(p => `
-    <div class="prod">
-      <img class="foto" src="${p.img}" alt="${esc(p.nama)}">
-      <div class="b">
-        <div class="toko">${esc(p.toko)}</div>
-        <div class="nm">${esc(p.nama)}</div>
-        <div class="hg">${rp(p.harga)}</div>
-      </div>
-    </div>`).join("")}
-  </div>
-  <a class="btn" href="#titip" style="margin-top:28px">Titip sekarang</a>`;
+  const kartu = KATALOG.map(p =>
+    '<div class="prod">' +
+      '<img class="foto" src="' + p.img + '" alt="' + esc(p.nama) + '">' +
+      '<div class="b">' +
+        '<div class="toko">' + esc(p.toko) + '</div>' +
+        '<div class="nm">' + esc(p.nama) + '</div>' +
+        '<div class="hg">' + rp(p.harga) + '</div>' +
+      '</div>' +
+    '</div>').join("");
+  app.innerHTML =
+  '<h1>Katalog</h1>' +
+  '<p class="sub">Harga sudah termasuk biaya layanan.</p>' +
+  '<div class="grid">' + kartu + '</div>' +
+  '<a class="btn" href="#titip" style="margin-top:28px">Titip sekarang</a>';
   document.querySelectorAll(".prod").forEach(c => {
     c.onmousemove = e => {
       const r = c.getBoundingClientRect();
-      c.style.transform = `rotateY(${((e.clientX-r.left)/r.width-.5)*12}deg) rotateX(${-((e.clientY-r.top)/r.height-.5)*12}deg)`;
+      c.style.transform = "rotateY(" + (((e.clientX-r.left)/r.width-.5)*12) + "deg) rotateX(" + (-((e.clientY-r.top)/r.height-.5)*12) + "deg)";
     };
     c.onmouseleave = () => c.style.transform = "";
   });
 }
 
 function titip(){
-  app.innerHTML = `
-  <h1>Form titip</h1>
-  <p class="sub">Isi data, pilih menu, lalu lanjut ke pembayaran DP.</p>
-  <form id="f" class="panel">
-    <label>Nama<input name="nama" required></label>
-    <label>Nomor WhatsApp<input name="wa" required placeholder="08xxxxxxxxxx" inputmode="tel"></label>
-    <label>Alamat pengiriman<textarea name="alamat" rows="3" required></textarea></label>
-    <h2 style="margin-top:24px">Pilih menu</h2>
-    <label>Cari menu<input id="cari" placeholder="Ketik nama menu..."></label>
-    <table id="tabelMenu">${KATALOG.map(p => `
-      <tr data-nama="${esc(p.nama.toLowerCase())}">
-        <td><div class="li"><img class="th" src="${p.img}" alt=""><div>${esc(p.nama)}<div class="muted">${rp(p.harga)}</div></div></div></td>
-        <td style="width:100px"><input class="qty" type="number" min="0" value="0" name="q${p.id}"></td>
-      </tr>`).join("")}
-    </table>
-    <div class="row" style="margin-top:16px"><span class="muted">Perkiraan total menu</span><b id="totalForm">${rp(0)}</b></div>
-    <p class="muted">Total akhir bisa berubah jika ada permintaan di luar menu.</p>
-    <div class="head" style="margin-top:28px">
-      <img class="ic" src="catatan.png" alt="">
-      <div><h2 style="margin:0">Catatan tambahan</h2><p class="muted">Tulis permintaan kamu di sini.</p></div>
-    </div>
-    <label>Catatan umum<textarea name="catatan" rows="2" placeholder="Contoh: extra sambal, tanpa bawang"></textarea></label>
-    <label>Permintaan di luar menu (satu baris satu item)<textarea name="custom" rows="3" placeholder="Contoh: Parfum X 50 ml"></textarea></label>
-    <p class="muted" style="margin-top:8px">Harga permintaan di luar menu ditentukan setelah dicek.</p>
-    <button class="btn wide" type="submit">Lanjut ke pembayaran</button>
-  </form>`;
+  const baris = KATALOG.map(p =>
+    '<tr data-nama="' + esc(p.nama.toLowerCase()) + '">' +
+      '<td><div class="li"><img class="th" src="' + p.img + '" alt=""><div>' + esc(p.nama) + '<div class="muted">' + rp(p.harga) + '</div></div></div></td>' +
+      '<td style="width:100px"><input class="qty" type="number" min="0" value="0" name="q' + p.id + '"></td>' +
+    '</tr>').join("");
+  app.innerHTML =
+  '<h1>Form titip</h1>' +
+  '<p class="sub">Isi data, pilih menu, lalu lanjut ke pembayaran DP.</p>' +
+  '<form id="f" class="panel">' +
+    '<label>Nama<input name="nama" required></label>' +
+    '<label>Nomor WhatsApp<input name="wa" required placeholder="08xxxxxxxxxx" inputmode="tel"></label>' +
+    '<label>Alamat pengiriman<textarea name="alamat" rows="3" required></textarea></label>' +
+    '<h2 style="margin-top:24px">Pilih menu</h2>' +
+    '<label>Cari menu<input id="cari" placeholder="Ketik nama menu..."></label>' +
+    '<table id="tabelMenu">' + baris + '</table>' +
+    '<div class="row" style="margin-top:16px"><span class="muted">Perkiraan total menu</span><b id="totalForm">' + rp(0) + '</b></div>' +
+    '<p class="muted">Total akhir bisa berubah jika ada permintaan di luar menu.</p>' +
+    '<div class="head" style="margin-top:28px">' +
+      '<img class="ic" src="catatan.png" alt="">' +
+      '<div><h2 style="margin:0">Catatan tambahan</h2><p class="muted">Tulis permintaan kamu di sini.</p></div>' +
+    '</div>' +
+    '<label>Catatan umum<textarea name="catatan" rows="2" placeholder="Contoh: extra sambal, tanpa bawang"></textarea></label>' +
+    '<label>Permintaan di luar menu (satu baris satu item)<textarea name="custom" rows="3" placeholder="Contoh: Parfum X 50 ml"></textarea></label>' +
+    '<p class="muted" style="margin-top:8px">Harga permintaan di luar menu ditentukan setelah dicek.</p>' +
+    '<button class="btn wide" type="submit">Lanjut ke pembayaran</button>' +
+  '</form>';
   const f = document.getElementById("f");
   const hitung = () => {
     let t = 0;
-    KATALOG.forEach(p => { t += (parseInt(f.querySelector(`[name=q${p.id}]`).value) || 0) * p.harga; });
+    KATALOG.forEach(p => { t += (parseInt(f.querySelector("[name=q" + p.id + "]").value) || 0) * p.harga; });
     document.getElementById("totalForm").textContent = rp(t);
   };
   f.addEventListener("input", hitung);
@@ -290,23 +290,24 @@ function checkout(kode){
   if (!o) return notFound();
   if (o.dp !== "Menunggu DP") { location.hash = "#konfirmasi/" + kode; return; }
   const t = totalBarang(o);
-  app.innerHTML = `
-  <h1>Checkout</h1>
-  <p class="sub">Bayar DP untuk memulai pesanan.</p>
-  <div class="panel">
-    <h2>Ringkasan</h2>
-    ${o.items.map(lineHtml).join("")}
-    <div class="row" style="margin-top:12px"><span>Total menu</span><b>${rp(t)}</b></div>
-    <div class="row"><span>DP 50% (dibayar sekarang)</span><span class="big">${rp(dpDari(o))}</span></div>
-    <div class="row"><span>Sisa 50% (dibayar saat pesanan siap)</span><b>${rp(t - dpDari(o))}</b></div>
-    ${o.items.some(i => i.harga == null) ? `<p class="muted">Permintaan di luar menu belum ada harga. Ditambahkan setelah dicek.</p>` : ""}
-  </div>
-  <div class="panel">
-    <h2>Cara bayar DP</h2>
-    ${bankHtml(dpDari(o))}
-    <p class="muted" style="margin-top:12px">Setelah transfer, tekan tombol di bawah lalu kirim bukti transfer ke WhatsApp kami.</p>
-    <button class="btn wide" onclick="bayarDP('${kode}')">Saya sudah transfer DP</button>
-  </div>`;
+  const ada = o.items.map(lineHtml).join("");
+  const adaNull = o.items.some(i => i.harga == null) ? '<p class="muted">Permintaan di luar menu belum ada harga. Ditambahkan setelah dicek.</p>' : "";
+  app.innerHTML =
+  '<h1>Checkout</h1>' +
+  '<p class="sub">Bayar DP untuk memulai pesanan.</p>' +
+  '<div class="panel">' +
+    '<h2>Ringkasan</h2>' + ada +
+    '<div class="row" style="margin-top:12px"><span>Total menu</span><b>' + rp(t) + '</b></div>' +
+    '<div class="row"><span>DP 50% (dibayar sekarang)</span><span class="big">' + rp(dpDari(o)) + '</span></div>' +
+    '<div class="row"><span>Sisa 50% (dibayar saat pesanan siap)</span><b>' + rp(t - dpDari(o)) + '</b></div>' +
+    adaNull +
+  '</div>' +
+  '<div class="panel">' +
+    '<h2>Cara bayar DP</h2>' +
+    bankHtml(dpDari(o)) +
+    '<p class="muted" style="margin-top:12px">Setelah transfer, tekan tombol di bawah lalu kirim bukti transfer ke WhatsApp kami.</p>' +
+    '<button class="btn wide" onclick="bayarDP(\'' + kode + '\')">Saya sudah transfer DP</button>' +
+  '</div>';
 }
 
 function bayarDP(kode){
@@ -322,35 +323,34 @@ function bayarDP(kode){
 function konfirmasi(kode){
   const o = getOrders()[kode];
   if (!o) return notFound();
-  const pesan = `Halo, saya sudah titip. Kode pesanan: ${kode}. Nama: ${o.nama}.${o.catatan ? " Catatan: " + o.catatan : ""}`;
-  app.innerHTML = `
-  <h1>Titipan kamu sudah masuk</h1>
-  <p class="sub">Simpan kode ini untuk cek status.</p>
-  <div class="panel" style="text-align:center">
-    <div class="muted">Kode pesanan</div>
-    <div class="big" style="font-size:2rem;letter-spacing:.08em">${kode}</div>
-    <button class="btn ghost" style="margin-top:12px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${kode}');alert('Kode disalin')">Salin kode</button>
-  </div>
-  <div class="panel">
-    <h2>Ringkasan</h2>
-    ${o.items.map(lineHtml).join("")}
-    ${o.catatan ? `<div class="muted" style="margin-top:8px">Catatan: ${esc(o.catatan)}</div>` : ""}
-    <div class="row" style="margin-top:12px"><span>Status pembayaran</span><span class="tag">${o.dp}</span></div>
-  </div>
-  <div class="panel">${ratingHtml(o)}</div>
-  <a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(pesan)}">Kirim konfirmasi via WhatsApp</a>
-  <a class="btn wide ghost" href="#status/${kode}">Cek status</a>`;
+  const pesan = "Halo, saya sudah titip. Kode pesanan: " + kode + ". Nama: " + o.nama + "." + (o.catatan ? " Catatan: " + o.catatan : "");
+  const catatan = o.catatan ? '<div class="muted" style="margin-top:8px">Catatan: ' + esc(o.catatan) + '</div>' : "";
+  app.innerHTML =
+  '<h1>Titipan kamu sudah masuk</h1>' +
+  '<p class="sub">Simpan kode ini untuk cek status.</p>' +
+  '<div class="panel" style="text-align:center">' +
+    '<div class="muted">Kode pesanan</div>' +
+    '<div class="big" style="font-size:2rem;letter-spacing:.08em">' + kode + '</div>' +
+    '<button class="btn ghost" style="margin-top:12px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + kode + '\');alert(\'Kode disalin\')">Salin kode</button>' +
+  '</div>' +
+  '<div class="panel">' +
+    '<h2>Ringkasan</h2>' + o.items.map(lineHtml).join("") + catatan +
+    '<div class="row" style="margin-top:12px"><span>Status pembayaran</span><span class="tag">' + o.dp + '</span></div>' +
+  '</div>' +
+  '<div class="panel">' + ratingHtml(o) + '</div>' +
+  '<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(pesan) + '">Kirim konfirmasi via WhatsApp</a>' +
+  '<a class="btn wide ghost" href="#status/' + kode + '">Cek status</a>';
 }
 
 function cekStatus(kode){
   if (!kode) {
-    app.innerHTML = `
-    <h1>Cek status</h1>
-    <p class="sub">Masukkan kode pesanan kamu.</p>
-    <form class="panel" id="sf">
-      <label>Kode pesanan<input name="k" required placeholder="JYxxxxx"></label>
-      <button class="btn wide" type="submit">Cek</button>
-    </form>`;
+    app.innerHTML =
+    '<h1>Cek status</h1>' +
+    '<p class="sub">Masukkan kode pesanan kamu.</p>' +
+    '<form class="panel" id="sf">' +
+      '<label>Kode pesanan<input name="k" required placeholder="JYxxxxx"></label>' +
+      '<button class="btn wide" type="submit">Cek</button>' +
+    '</form>';
     document.getElementById("sf").onsubmit = e => {
       e.preventDefault();
       location.hash = "#status/" + new FormData(e.target).get("k").trim().toUpperCase();
@@ -361,33 +361,32 @@ function cekStatus(kode){
   if (!o) return notFound();
   let aksi = "";
   if (o.dp === "Menunggu DP") {
-    aksi = `<a class="btn wide" href="#checkout/${kode}">Bayar DP</a>`;
+    aksi = '<a class="btn wide" href="#checkout/' + kode + '">Bayar DP</a>';
   } else if (o.dp === "DP dibayar") {
     aksi = bisaLunas(o)
-      ? `<div class="row"><span>Sisa pembayaran</span><span class="big">${rp(sisaDari(o))}</span></div>
-         ${bankHtml(sisaDari(o))}
-         <button class="btn wide" onclick="lunasi('${kode}')">Saya sudah transfer pelunasan</button>`
-      : `<p class="muted">Sisa pembayaran ${rp(sisaDari(o))} dilunasi setelah semua item Dibeli atau Dikirim.</p>`;
+      ? '<div class="row"><span>Sisa pembayaran</span><span class="big">' + rp(sisaDari(o)) + '</span></div>' +
+        bankHtml(sisaDari(o)) +
+        '<button class="btn wide" onclick="lunasi(\'' + kode + '\')">Saya sudah transfer pelunasan</button>'
+      : '<p class="muted">Sisa pembayaran ' + rp(sisaDari(o)) + ' dilunasi setelah semua item Dibeli atau Dikirim.</p>';
   } else {
-    aksi = `<p>Pesanan sudah lunas. Terima kasih!</p>`;
+    aksi = '<p>Pesanan sudah lunas. Terima kasih!</p>';
   }
   const aktif = o.items.reduce((m, i) => Math.max(m, STATUS.indexOf(i.status)), 0);
-  app.innerHTML = `
-  <h1>Status ${kode}</h1>
-  ${progHtml(STATUS[aktif])}
-  <div class="panel">
-    <div class="row"><span>Pembayaran</span><span class="tag">${o.dp}</span></div>
-    <table>${o.items.map(i => `
-      <tr>
-        <td><div class="li">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></div></td>
-        <td>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</td>
-        <td><span class="tag">${i.status}</span></td>
-      </tr>`).join("")}
-    </table>
-  </div>
-  <div class="panel">${aksi}</div>
-  ${o.dp === "Lunas" ? `<div class="panel">${tipHtml(o)}</div>` : ""}
-  ${o.dp !== "Menunggu DP" ? `<div class="panel">${ratingHtml(o)}</div>` : ""}`;
+  const baris = o.items.map(i =>
+    '<tr><td><div class="li">' + thumb(i) + '<span>' + esc(i.nama) + ' × ' + i.jumlah + '</span></div></td>' +
+    '<td>' + (i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>') + '</td>' +
+    '<td><span class="tag">' + i.status + '</span></td></tr>').join("");
+  const tipBagian = o.dp === "Lunas" ? '<div class="panel">' + tipHtml(o) + '</div>' : "";
+  const ratingBagian = o.dp !== "Menunggu DP" ? '<div class="panel">' + ratingHtml(o) + '</div>' : "";
+  app.innerHTML =
+  '<h1>Status ' + kode + '</h1>' +
+  progHtml(STATUS[aktif]) +
+  '<div class="panel">' +
+    '<div class="row"><span>Pembayaran</span><span class="tag">' + o.dp + '</span></div>' +
+    '<table>' + baris + '</table>' +
+  '</div>' +
+  '<div class="panel">' + aksi + '</div>' +
+  tipBagian + ratingBagian;
 }
 
 function lunasi(kode){
