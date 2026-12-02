@@ -35,7 +35,6 @@ label{display:block;font-size:.9rem;margin-top:14px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.92rem}
 td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#e3ece6;color:var(--accent-d);font-size:.8rem;font-weight:600}
-.demo{display:inline-block;background:#fff3d6;color:#7a5a12;border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600}
 .live{display:inline-block;background:#e3ece6;color:var(--accent-d);border-radius:999px;padding:5px 12px;font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
 .big{font-size:1.5rem;font-weight:700;color:var(--accent-d)}
@@ -55,7 +54,8 @@ td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;verti
 details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
 summary{cursor:pointer;font-weight:600}
 details p{margin-top:8px;color:var(--muted);font-size:.92rem}
-.qr{width:160px;height:160px;margin:16px auto;border-radius:16px;background:repeating-conic-gradient(#2f3b35 0 25%,#fff 0 50%) 0 0/20px 20px;border:8px solid #fff;box-shadow:var(--shadow)}
+.bank{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.bank b{font-size:1.1rem}
 .qty{width:90px}
 .rate{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
 .rate button{padding:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
@@ -80,7 +80,8 @@ details p{margin-top:8px;color:var(--muted);font-size:.92rem}
 <script>
 const WA = "6285799205006";
 const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
-// Ubah aktif ke false saat kamu tidak sedang berangkat belanja
+// ISI data rekening SeaBank kamu sebelum dipakai
+const BANK = {nama:"SeaBank", nomor:"ISI_NOMOR_REKENING", atas:"ISI_NAMA_PEMILIK"};
 const TRIP = {negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"};
 const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
 // Ganti nama, toko, harga (Rp), dan file foto sesuai menu kamu
@@ -106,7 +107,6 @@ const bisaLunas = o => o.dp === "DP dibayar" && o.items.every(i => i.harga != nu
 const fotoDari = i => i.img || (KATALOG.find(k => k.nama === i.nama) || {}).img || "catatan.png";
 const thumb = i => `<img class="th" src="${fotoDari(i)}" alt="" onerror="this.style.visibility='hidden'">`;
 
-// Tanggal dan jam WIB, tampil real time
 const waktuWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
 const jamWIB = () => new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()).replace(/\./g, ":");
 
@@ -118,6 +118,15 @@ function lineHtml(i){
 }
 function progHtml(s){
   return `<div class="prog">${STATUS.map(x => `<span class="${x === s ? "on" : ""}">${x}</span>`).join("")}</div>`;
+}
+function bankHtml(jumlah){
+  return `<div class="bank">
+    <div class="muted">Transfer ke</div>
+    <b>${BANK.nama}</b>
+    <div>${BANK.nomor}</div>
+    <div class="muted">a.n. ${BANK.atas}</div>
+    <div class="row" style="margin-top:10px"><span>Jumlah transfer</span><span class="big">${rp(jumlah)}</span></div>
+  </div>`;
 }
 function ratingHtml(o){
   if (o.rating) return `<h2>Rating kamu</h2><div class="row"><span>Pelayanan</span><b>${o.rating}/10</b></div><p class="muted">Terima kasih!</p>`;
@@ -136,7 +145,7 @@ function tipHtml(o){
   if (o.tipLewati) return `<h2>Tip</h2><p class="muted">Tidak memberi tip. Terima kasih sudah memakai jasa kami!</p>`;
   return `<h2>Kasih tip (opsional)</h2><p class="muted">Minimal Rp 500. Boleh dilewati.</p>
     <input id="tipIn" type="number" min="500" step="500" placeholder="Kosongkan jika tidak mau">
-    <button class="btn wide" onclick="beriTip('${o.kode}')">Bayar tip (simulasi)</button>
+    <button class="btn wide" onclick="beriTip('${o.kode}')">Kirim tip</button>
     <button class="btn wide ghost" onclick="lewatiTip('${o.kode}')">Lewati</button>`;
 }
 function beriTip(kode){
@@ -164,7 +173,7 @@ function beranda(){
   <p class="sub">Pilih menu, bayar DP 50%, sisanya dilunasi saat pesanan siap.</p>
   <div class="panel">
     <div class="row">
-      <span class="demo">Mode demo: pembayaran simulasi</span>
+      <span class="muted">Status keberangkatan</span>
       <span class="${TRIP.aktif ? "buka" : "tutup"}">${TRIP.aktif ? "Sedang berangkat" : "Sedang tidak berangkat"}</span>
     </div>
     <div class="row" style="margin-top:14px"><span class="muted">Lokasi trip</span><b>${TRIP.negara}</b></div>
@@ -177,12 +186,13 @@ function beranda(){
   <h2 style="margin-top:36px">Cara titip</h2>
   <div class="steps">
     <div><b>1. Pilih</b><p class="muted">Pilih menu dan tulis catatan tambahan.</p></div>
-    <div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu.</p></div>
+    <div><b>2. Bayar DP</b><p class="muted">DP 50% dari total menu, lewat transfer SeaBank.</p></div>
     <div><b>3. Lunas</b><p class="muted">Sisa dibayar saat pesanan siap.</p></div>
     <div><b>4. Tip</b><p class="muted">Tip opsional setelah lunas, minimal Rp 500.</p></div>
   </div>
   <h2 style="margin-top:36px">Pertanyaan umum</h2>
   <details><summary>Berapa DP-nya?</summary><p>DP 50% dari total harga menu. Sisanya dilunasi setelah pesanan siap.</p></details>
+  <details><summary>Bisa bayar pakai apa?</summary><p>Transfer ke rekening SeaBank yang tertera saat checkout.</p></details>
   <details><summary>Apa itu tip?</summary><p>Tip opsional untuk jasa titip kami. Minimal Rp 500, dan boleh dilewati.</p></details>
   <details><summary>Bisa minta menu di luar katalog?</summary><p>Bisa. Tulis di kolom permintaan di luar menu. Harganya kami kabari setelah dicek.</p></details>
   <details><summary>Pesanan saya bisa dicek di mana?</summary><p>Pakai kode pesanan di menu Cek status.</p></details>`;
@@ -283,7 +293,7 @@ function checkout(kode){
   const t = totalBarang(o);
   app.innerHTML = `
   <h1>Checkout</h1>
-  <p class="sub"><span class="demo">Mode demo: pembayaran simulasi</span></p>
+  <p class="sub">Bayar DP untuk memulai pesanan.</p>
   <div class="panel">
     <h2>Ringkasan</h2>
     ${o.items.map(lineHtml).join("")}
@@ -293,15 +303,10 @@ function checkout(kode){
     ${o.items.some(i => i.harga == null) ? `<p class="muted">Permintaan di luar menu belum ada harga. Ditambahkan setelah dicek.</p>` : ""}
   </div>
   <div class="panel">
-    <h2>Metode pembayaran</h2>
-    <select id="m">
-      <option value="QRIS">QRIS</option>
-      <option value="Transfer bank">Transfer bank</option>
-      <option value="E-wallet">E-wallet</option>
-    </select>
-    <div class="qr"></div>
-    <p class="muted" style="text-align:center">Pembayaran simulasi. Tidak ada uang yang berpindah.</p>
-    <button class="btn wide" onclick="bayarDP('${kode}')">Bayar DP sekarang</button>
+    <h2>Cara bayar DP</h2>
+    ${bankHtml(dpDari(o))}
+    <p class="muted" style="margin-top:12px">Setelah transfer, tekan tombol di bawah lalu kirim bukti transfer ke WhatsApp kami.</p>
+    <button class="btn wide" onclick="bayarDP('${kode}')">Saya sudah transfer DP</button>
   </div>`;
 }
 
@@ -361,8 +366,8 @@ function cekStatus(kode){
   } else if (o.dp === "DP dibayar") {
     aksi = bisaLunas(o)
       ? `<div class="row"><span>Sisa pembayaran</span><span class="big">${rp(sisaDari(o))}</span></div>
-         <button class="btn wide" onclick="lunasi('${kode}')">Lunasi sekarang</button>
-         <p class="muted" style="margin-top:8px">Pembayaran simulasi.</p>`
+         ${bankHtml(sisaDari(o))}
+         <button class="btn wide" onclick="lunasi('${kode}')">Saya sudah transfer pelunasan</button>`
       : `<p class="muted">Sisa pembayaran ${rp(sisaDari(o))} dilunasi setelah semua item Dibeli atau Dikirim.</p>`;
   } else {
     aksi = `<p>Pesanan sudah lunas. Terima kasih!</p>`;
