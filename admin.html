@@ -1,5 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Jastib Yuzr</title>
+<style>
+:root{--bg:#eef2ee;--card:#f8faf8;--ink:#2f3b35;--muted:#7b8a82;--accent:#7d9c8b;--accent-d:#5f7d6c;--line:#dfe7e1;--shadow:0 18px 40px -18px rgba(47,59,53,.35)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+main{max-width:960px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:1.7rem;font-weight:700}
+h2{font-size:1.1rem;font-weight:600}
+.muted{color:var(--muted);font-size:.9rem}
+.panel{background:var(--card);border-radius:22px;padding:24px;box-shadow:var(--shadow);margin-top:20px}
+.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:20px}
+.stat{background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:1.2rem;color:var(--accent-d);margin-top:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
+.li{display:flex;gap:12px;align-items:center;flex:1}
+.th{width:44px;height:44px;border-radius:12px;flex:none;object-fit:cover}
+.tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#e3ece6;color:var(--accent-d);font-size:.8rem;font-weight:600}
+.btn{display:inline-block;border:0;cursor:pointer;text-align:center;background:var(--accent);color:#fff;border-radius:14px;padding:11px 18px;font-weight:600;font-size:.92rem;font-family:inherit}
+.btn:hover{background:var(--accent-d)}
+.btn.on{background:var(--accent-d)}
+.btn.ghost{background:#e3ece6;color:var(--accent-d)}
+.btn.hapus{background:#f3d6d6;color:#8a3b3b}
+.btn.wide{display:block;width:100%;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+input,select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%;margin-top:4px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-top:12px}
+.kecil{width:140px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.menu{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<main><div id="app"></div></main>
+
+<script>
+const KEY = "jastib-demo-orders";
+const SET_KEY = "jastib-settings";
+const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
+const DP_PERSEN = 0.5;
 const DEFAULT = {
   wa:"6285799205006",
+  pin:"1234",
   bank:{nama:"SeaBank", nomor:"90123456789", atas:"Yuzare"},
   trip:{negara:"Jawa Tengah", aktif:true, tujuan:"Pasar, toko oleh-oleh, dan warung sekitar"},
   katalog:[
@@ -10,10 +55,276 @@ const DEFAULT = {
     {id:5, nama:"Mie pedas", toko:"Kedai mie", harga:22000, img:"mie.jpeg"}
   ]
 };
-const SET = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem("jastib-settings") || "{}"));
-const WA = SET.wa;
-const DP_PERSEN = 0.5, TIP_MIN = 500, KEY = "jastib-demo-orders";
-const BANK = SET.bank;
-const TRIP = SET.trip;
-const STATUS = ["Dicari","Ketemu","Dibeli","Dikirim"];
-const KATALOG = SET.katalog;
+
+const app = document.getElementById("app");
+let tab = "pesanan";
+let fotoBaru = {};
+
+const rp = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load = () => JSON.parse(localStorage.getItem(KEY) || "{}");
+const save = o => localStorage.setItem(KEY, JSON.stringify(o));
+const getSet = () => Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem(SET_KEY) || "{}"));
+const totalOf = o => o.items.reduce((s,i) => s + (i.harga != null ? i.harga * i.jumlah : 0), 0);
+const dpOf = o => Math.round(totalOf(o) * DP_PERSEN);
+const fotoOf = i => i.img || "catatan.png";
+const thumb = i => `<img class="th" src="${fotoOf(i)}" alt="" onerror="this.style.visibility='hidden'">`;
+
+function loginView(){
+  app.innerHTML = `
+  <h1>Admin Jastib Yuzr</h1>
+  <p class="muted">Masukkan PIN untuk melihat pesanan.</p>
+  <div class="panel">
+    <input id="pin" type="password" placeholder="PIN" onkeydown="if(event.key==='Enter')masuk()">
+    <button class="btn wide" onclick="masuk()">Masuk</button>
+  </div>`;
+}
+function masuk(){
+  if (document.getElementById("pin").value === getSet().pin) {
+    sessionStorage.setItem("jastib-admin", "1");
+    tab = "pesanan";
+    render();
+  } else {
+    alert("PIN salah.");
+  }
+}
+function keluar(){
+  sessionStorage.removeItem("jastib-admin");
+  loginView();
+}
+function ganti(t){
+  tab = t;
+  render();
+}
+function render(){
+  if (sessionStorage.getItem("jastib-admin") !== "1") return loginView();
+  const head = `
+  <div class="row"><h1>Admin</h1><button class="btn ghost" onclick="keluar()">Keluar</button></div>
+  <div class="tabs">
+    <button class="btn ${tab === 'pesanan' ? 'on' : ''}" onclick="ganti('pesanan')">Pesanan</button>
+    <button class="btn ${tab === 'pengaturan' ? 'on' : ''}" onclick="ganti('pengaturan')">Pengaturan</button>
+  </div>`;
+  app.innerHTML = head + (tab === "pesanan" ? pesananView() : pengaturanView());
+}
+
+// ---------- TAB PESANAN ----------
+function pesananView(){
+  const flt = document.getElementById("flt")?.value || "Semua";
+  const semua = Object.values(load()).sort((a,b) => (b.dibuat || "").localeCompare(a.dibuat || ""));
+  const tampil = semua.filter(o => flt === "Semua" || o.dp === flt);
+  const totalDP = semua.filter(o => o.dp !== "Menunggu DP").reduce((s,o) => s + (o.dpNominal || 0), 0);
+  const totalLunas = semua.filter(o => o.dp === "Lunas").reduce((s,o) => s + (totalOf(o) - (o.dpNominal || 0)), 0);
+  const totalTip = semua.reduce((s,o) => s + (o.tip || 0), 0);
+  const rated = semua.filter(o => o.rating);
+  const rata = rated.length ? (rated.reduce((s,o) => s + o.rating, 0) / rated.length).toFixed(1) : "-";
+
+  return `
+  <div class="stats">
+    <div class="stat"><span class="muted">Jumlah pesanan</span><b>${semua.length}</b></div>
+    <div class="stat"><span class="muted">DP masuk</span><b>${rp(totalDP)}</b></div>
+    <div class="stat"><span class="muted">Pelunasan masuk</span><b>${rp(totalLunas)}</b></div>
+    <div class="stat"><span class="muted">Total tip</span><b>${rp(totalTip)}</b></div>
+    <div class="stat"><span class="muted">Rata-rata rating</span><b>${rata}</b></div>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <h2>Daftar pesanan</h2>
+    <select id="flt" style="width:auto" onchange="render()">
+      ${["Semua","Menunggu DP","DP dibayar","Lunas"].map(x => `<option ${x === flt ? "selected" : ""}>${x}</option>`).join("")}
+    </select>
+  </div>
+  ${tampil.length ? tampil.map(kartuPesanan).join("") : '<p class="muted" style="margin-top:20px">Belum ada pesanan di filter ini.</p>'}`;
+}
+
+function kartuPesanan(o){
+  return `
+  <div class="panel">
+    <div class="row"><b>${o.kode}</b><span class="tag">${o.dp}</span></div>
+    <div class="muted">${esc(o.nama)} · ${esc(o.wa)}</div>
+    <div class="muted">${esc(o.alamat)}</div>
+    <div class="muted">Tip: ${o.tip ? rp(o.tip) : "belum ada"} · Rating: ${o.rating ? o.rating + "/10" : "belum ada"}${o.catatan ? " · Catatan: " + esc(o.catatan) : ""}</div>
+    <hr>
+    ${o.items.map((i,n) => `
+      <div class="row">
+        <span class="li">${thumb(i)}<span>${esc(i.nama)} × ${i.jumlah}</span></span>
+        <b>${i.harga != null ? rp(i.harga * i.jumlah) : '<span class="muted">Menunggu harga</span>'}</b>
+        <select style="width:auto;margin:0" onchange="ubahStatus('${o.kode}',${n},this.value)">
+          ${STATUS.map(s => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}
+        </select>
+        ${i.custom ? `<input class="kecil" type="number" placeholder="Harga Rp" value="${i.harga ?? ""}" onchange="ubahHarga('${o.kode}',${n},this.value)">` : ""}
+      </div>`).join("")}
+    <hr>
+    <div class="row"><span>Total menu</span><b>${rp(totalOf(o))}</b></div>
+    <div class="row"><span>DP 50%</span><b>${rp(dpOf(o))}</b></div>
+    <div class="row">
+      ${o.dp === "DP dibayar" ? `<button class="btn" onclick="tandaiLunas('${o.kode}')">Tandai lunas</button>` : "<span></span>"}
+      <button class="btn hapus" onclick="hapus('${o.kode}')">Hapus pesanan</button>
+    </div>
+  </div>`;
+}
+
+function ubahStatus(kode, n, val){
+  const os = load();
+  if (!os[kode]) return;
+  os[kode].items[n].status = val;
+  save(os);
+  render();
+}
+function ubahHarga(kode, n, val){
+  const os = load();
+  if (!os[kode]) return;
+  const h = parseInt(val);
+  os[kode].items[n].harga = isNaN(h) ? null : h;
+  save(os);
+  render();
+}
+function tandaiLunas(kode){
+  const os = load();
+  if (!os[kode]) return;
+  os[kode].dp = "Lunas";
+  save(os);
+  render();
+}
+function hapus(kode){
+  if (!confirm("Hapus pesanan " + kode + "?")) return;
+  const os = load();
+  delete os[kode];
+  save(os);
+  render();
+}
+
+// ---------- TAB PENGATURAN ----------
+function pengaturanView(){
+  const s = getSet();
+  const menu = s.katalog.map((p, n) => `
+    <div class="menu">
+      <div class="row"><b>Menu ${n+1}</b><button class="btn hapus" onclick="hapusMenu(${n})">Hapus menu</button></div>
+      <label>Nama menu<input data-k="nama" data-n="${n}" value="${esc(p.nama)}"></label>
+      <label>Nama toko<input data-k="toko" data-n="${n}" value="${esc(p.toko)}"></label>
+      <label>Harga (Rp, angka saja)<input data-k="harga" data-n="${n}" type="number" min="0" value="${p.harga}"></label>
+      <label>Foto menu<input type="file" accept="image/*" onchange="pilihFoto(${n}, this)"></label>
+      <div class="muted">Foto: ${fotoBaru[n] ? "baru dipilih" : (p.img ? "sudah ada" : "belum ada")}</div>
+    </div>`).join("");
+
+  return `
+  <div class="panel">
+    <h2>Data toko</h2>
+    <label>Nomor WhatsApp tujuan (format 62)<input id="s_wa" value="${esc(s.wa)}"></label>
+    <label>Nama bank<input id="s_bank_nama" value="${esc(s.bank.nama)}"></label>
+    <label>Nomor rekening<input id="s_bank_nomor" value="${esc(s.bank.nomor)}"></label>
+    <label>Atas nama<input id="s_bank_atas" value="${esc(s.bank.atas)}"></label>
+  </div>
+  <div class="panel">
+    <h2>Status trip</h2>
+    <label>Lokasi trip<input id="s_negara" value="${esc(s.trip.negara)}"></label>
+    <label>Tujuan belanja<input id="s_tujuan" value="${esc(s.trip.tujuan)}"></label>
+    <label>Status keberangkatan
+      <select id="s_aktif">
+        <option value="true" ${s.trip.aktif ? "selected" : ""}>Sedang berangkat</option>
+        <option value="false" ${!s.trip.aktif ? "selected" : ""}>Sedang tidak berangkat</option>
+      </select>
+    </label>
+  </div>
+  <div class="panel">
+    <h2>Daftar menu</h2>
+    ${menu}
+    <button class="btn ghost wide" onclick="tambahMenu()">+ Tambah menu</button>
+  </div>
+  <div class="panel">
+    <h2>PIN admin</h2>
+    <label>PIN baru<input id="s_pin" type="password" value="${esc(s.pin)}"></label>
+    <button class="btn wide" onclick="simpanPengaturan()">Simpan pengaturan</button>
+    <p class="muted" style="margin-top:10px">Pengaturan tersimpan di browser ini. Klik Simpan sebelum pindah tab.</p>
+  </div>`;
+}
+
+// Baca isi form ke objek pengaturan (dipakai saat simpan, tambah, hapus menu)
+function bacaForm(){
+  const lama = getSet();
+  const val = (id, fb) => { const e = document.getElementById(id); return e ? e.value.trim() : fb; };
+  const field = (k, n, fb) => { const e = document.querySelector(`[data-k="${k}"][data-n="${n}"]`); return e ? e.value.trim() : fb; };
+  const katalog = lama.katalog.map((p, n) => ({
+    id: p.id,
+    nama: field("nama", n, p.nama),
+    toko: field("toko", n, p.toko),
+    harga: parseInt(field("harga", n, p.harga)) || 0,
+    img: fotoBaru[n] || p.img
+  }));
+  const aktifEl = document.getElementById("s_aktif");
+  return {
+    wa: val("s_wa", lama.wa),
+    pin: val("s_pin", lama.pin),
+    bank: {
+      nama: val("s_bank_nama", lama.bank.nama),
+      nomor: val("s_bank_nomor", lama.bank.nomor),
+      atas: val("s_bank_atas", lama.bank.atas)
+    },
+    trip: {
+      negara: val("s_negara", lama.trip.negara),
+      tujuan: val("s_tujuan", lama.trip.tujuan),
+      aktif: aktifEl ? aktifEl.value === "true" : lama.trip.aktif
+    },
+    katalog
+  };
+}
+
+function tulisSet(d){
+  localStorage.setItem(SET_KEY, JSON.stringify(d));
+  fotoBaru = {};
+}
+
+function simpanPengaturan(){
+  const d = bacaForm();
+  if (!d.pin) { alert("PIN tidak boleh kosong."); return; }
+  if (!/^\d{8,15}$/.test(d.wa)) { alert("Nomor WhatsApp harus angka, format 62, 8-15 digit."); return; }
+  tulisSet(d);
+  alert("Pengaturan tersimpan.");
+  render();
+}
+function tambahMenu(){
+  const d = bacaForm();
+  d.katalog.push({id: Date.now(), nama:"Menu baru", toko:"Nama toko", harga:10000, img:"catatan.png"});
+  tulisSet(d);
+  render();
+}
+function hapusMenu(n){
+  if (!confirm("Hapus menu ini dari katalog?")) return;
+  const d = bacaForm();
+  d.katalog.splice(n, 1);
+  tulisSet(d);
+  render();
+}
+function pilihFoto(n, el){
+  const file = el.files[0];
+  if (!file) return;
+  kecil(file).then(url => {
+    fotoBaru[n] = url;
+    alert("Foto dipilih. Klik Simpan pengaturan untuk menyimpan.");
+    render();
+  }).catch(() => alert("Foto gagal dibaca. Coba foto lain."));
+}
+// Kecilkan foto jadi kotak 400px agar tidak memenuhi penyimpanan browser
+function kecil(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = rej;
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 400; c.height = 400;
+        const k = Math.max(400 / img.width, 400 / img.height);
+        const w = img.width * k, h = img.height * k;
+        c.getContext("2d").drawImage(img, (400 - w) / 2, (400 - h) / 2, w, h);
+        res(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = rej;
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+if (sessionStorage.getItem("jastib-admin") === "1") render(); else loginView();
+</script>
+</body>
+</html>
